@@ -142,11 +142,11 @@ function sample(sp,name,breed){return {...blank(),species:sp,name,breed,gender:'
 
 /* ================= LANDING (home page only) ================= */
 if($('#heroCard')){
-$('#heroCard').innerHTML=cardFront(sample('dog','Bruno','Golden Retriever'),{pfx:'h'});
-$('#exFront').innerHTML=cardFront(sample('dog','Bruno','Golden Retriever'),{pfx:'e'});
-$('#exBack').innerHTML=cardBack(sample('dog','Bruno','Golden Retriever'));
+$('#heroCard').innerHTML=cardFront(sample('dog','Golu','Labrador'),{pfx:'h'});
+$('#exFront').innerHTML=cardFront(sample('dog','Golu','Labrador'),{pfx:'e'});
+$('#exBack').innerHTML=cardBack(sample('dog','Golu','Labrador'));
 // rotating names
-const NAMES=['Bruno','Sheru','Coco','Simba','Moti','Luna','Tiger','Bella','Oreo','Rocky'];let ni=0;
+const NAMES=['Golu','Sheru','Moti','Bholu','Simba','Tommy','Laddoo','Kalu','Chikoo','Billu','Bruno','Mithu'];let ni=0;
 if(!reduce)setInterval(()=>{ni=(ni+1)%NAMES.length;$('#rot').innerHTML=`<span>${NAMES[ni]}</span>`},2200);
 // explainer hotspots
 function hot(i){$$('.ex-item').forEach(e=>e.classList.toggle('on',+e.dataset.h===i));$$('.hot').forEach(e=>e.setAttribute('aria-pressed',+e.dataset.h===i));$('#exFlip').classList.remove('flipped')}
@@ -158,10 +158,16 @@ $('#breedCount').textContent=(INDIAN_DOGS.length+WORLD_DOGS.length+CATS.length)+
 const half=Math.ceil(allB.length/2), mk=a=>{const h=a.map(([b,i])=>`<span class="${i?'in':''}">${esc(b)}</span>`).join('');return h+h};
 const mix=(arr)=>arr.sort((a,b)=>hash(a[0])-hash(b[0]));
 $('#mq1').innerHTML=mk(mix(allB.slice(0,half)));$('#mq2').innerHTML=mk(mix(allB.slice(half)));
-// QR demo
+// Safety kit wallet card + real scannable QR for the sample profile
+{const kc=$('#kitCard');if(kc)kc.innerHTML=cardFront(sample('dog','Golu','Labrador'),{pfx:'k'});
+ let qrTries=0;const drawQR=()=>{const el=$('#demoQR');if(!el)return;const m=realQR(SITE+'/p/DEMO');if(!m){if(++qrTries<25)setTimeout(drawQR,400);return}const n=m.length;let r='';m.forEach((row,y)=>row.forEach((v,x)=>{if(v)r+=`M${x} ${y}h1v1h-1z`}));el.innerHTML=`<svg viewBox="-2 -2 ${n+4} ${n+4}" shape-rendering="crispEdges" role="img" aria-label="QR code"><rect x="-2" y="-2" width="${n+4}" height="${n+4}" fill="#fff"/><path d="${r}" fill="#0D1B3E"/></svg>`};drawQR();
+ // pet photo cards: tap to flip to the ID
+ $$('.pc').forEach((c,i)=>{const q=c.querySelector('.pc-qr');if(q){const m=qrMatrix('pc'+i,17);let r='';m.forEach((row,y)=>row.forEach((v,x)=>{if(v)r+=`M${x} ${y}h1v1h-1z`}));q.innerHTML=`<svg viewBox="0 0 17 17" shape-rendering="crispEdges"><path d="${r}" fill="#0D1B3E"/></svg>`}
+   c.addEventListener('click',()=>c.classList.toggle('flip'))})}
+// Scan demo: what a finder sees
 let unlocked=false;
 function profile(anim){const s=$('#qrScreen');
-  s.innerHTML=`<div class="profile ${anim?'wz-q anim':''}" style="padding:14px"><div class="hdr"><small>Found · public profile</small><b>Hi, I'm Bruno!</b><span style="font-size:.82rem">Golden Retriever · Male · 3 yrs</span></div>
+  s.innerHTML=`<div class="profile ${anim?'wz-q anim':''}" style="padding:14px"><div class="hdr"><small>Found · public profile</small><b>Hi, I'm Golu!</b><span style="font-size:.82rem">Labrador · Male · 3 yrs</span></div>
   <div class="callbtn">📞 Call Rahul (owner)</div><div class="prow"><span>Area</span>Gandhi Nagar, Jammu</div><div class="prow"><span>Vet</span>Dr. Mehta, Partner clinic</div><div class="prow"><span>Note</span>Friendly. Allergic to chicken.</div>
   <div class="locked" id="lockBox">${unlocked?recHTML():`<b>🔒 Medical records</b><span style="font-size:.78rem;color:var(--muted)">Try it: type any 4 digits</span><div class="otp">${[0,1,2,3].map(i=>`<input inputmode="numeric" maxlength="1" aria-label="Digit ${i+1}">`).join('')}</div>`}</div></div>`;
   const ins=[...s.querySelectorAll('.otp input')];ins.forEach((inp,i)=>inp.addEventListener('input',()=>{inp.value=inp.value.replace(/\D/g,'');if(inp.value&&ins[i+1])ins[i+1].focus();if(ins.every(x=>x.value)){unlocked=true;$('#lockBox').innerHTML=recHTML()}}))}
@@ -184,12 +190,13 @@ let step=0, goal='', flash='', errs={}, view='steps', otpSent=false;
 const wiz=$('#wiz'), Q=$('#wzQ');
 function firstIncomplete(){for(let i=0;i<STEPS.length;i++){if(Object.keys(validate(STEPS[i])).length)return i}return STEPS.length-1}
 function prefill(){const p=(ME&&ME.profile)||{},u=(ME&&ME.user)||{};return {oName:u.name||p.oName||'',oMobile:u.mobile||p.oMobile||'',oEmail:p.oEmail||'',oHouse:p.oHouse||'',oLocality:p.oLocality||'',oCity:p.oCity||'Jammu',oState:p.oState||'Jammu and Kashmir',oPin:p.oPin||'',eName:p.eName||'',eMobile:p.eMobile||''}}
-function resetFlow(){MEM.photo='';MEM.pcheck='';MEM.docs=[];MEM.kycFiles=[];MEM.angles={};orderStep='';insStep='';order={prod:'kit',size:'M',pay:'online'};ins={plan:'complete',si:'50000',ill:'',pre:''};step=0}
+function resetFlow(){MEM.photo='';MEM.pcheck='';MEM.docs=[];MEM.kycFiles=[];MEM.angles={};orderStep='';insStep='';order={prod:'kit',size:'M',pay:'online'};ins={plan:'popular',ill:'',pre:''};step=0}
 function open(spc,g,fresh){load();if(fresh){S={...blank(),...prefill()};resetFlow();save()}goal=g||'';errs={};if(goal==='insure'&&!S.idNo)S.entry='insurance';else if(!S.name&&!S.idNo)S.entry=S.entry||'id';
   if(S.idNo&&S.cTerms){view='result'}else{view='steps';if(!S.name){if(spc)S.species=spc;step=0}else step=firstIncomplete()}
   wiz.hidden=false;document.body.classList.add('wiz-open');render();if(innerWidth>900)setTimeout(()=>{const f=Q.querySelector('input,button');f&&f.focus({preventScroll:true})},60)}
 function close(){save();wiz.hidden=true;document.body.classList.remove('wiz-open');if(document.body.dataset.page==='account')location.reload()}
 $$('[data-start]').forEach(b=>b.addEventListener('click',()=>open(b.dataset.start,b.dataset.goal,!!b.dataset.new)));
+{const q=new URLSearchParams(location.search).get('start');if(q==='dog'||q==='cat')setTimeout(()=>open(q),300)}
 /* Owner portal: open an existing ID to download the card, order the kit or get a quote */
 async function showPet(idNo,act){try{const j=await api('mypet.php?id='+encodeURIComponent(idNo));S={...blank(),...j.data,idNo:j.id_no,saved:true,cTerms:true,createdAt:j.created_at};resetFlow();MEM.photo=j.photo||'';goal=act==='quote'?'insure':'';view='result';wiz.hidden=false;document.body.classList.add('wiz-open');render();if(act==='kit')setTimeout(()=>jump('order'),450)}catch(e){toast(e.error||'Could not open this ID. Please try again.')}}
 $$('[data-pet]').forEach(b=>b.addEventListener('click',()=>showPet(b.dataset.pet,b.dataset.act)));
@@ -230,8 +237,8 @@ const filesHTML=(arr,key)=>arr.length?`<div class="files">${arr.map((f,i)=>`<spa
 const VIEWS={
  name:()=>`<span class="qn">${S.entry==='insurance'?'Your insurance quote':'Let\'s start'}</span><h2>${S.entry==='insurance'?'Who are we protecting?':'Who\'s getting the ID?'}</h2>
   <div class="spc-seg" role="group" aria-label="Dog or cat">${['dog','cat'].map(s=>`<button type="button" class="choice" data-set="species" data-v="${s}" aria-pressed="${S.species===s}">${portraitSVG(s,'','sp'+s)}<span>${s==='dog'?'Dog':'Cat'}</span></button>`).join('')}</div>
-  <div class="fld"><label for="f_name">${sp()==='dog'?'Your dog\'s':'Your cat\'s'} name</label>${txt('name',sp()==='dog'?'e.g. Sheru':'e.g. Simba','text','maxlength="16" autocomplete="off" autocapitalize="words"').replace('class="inp ','class="inp big ')}${errs.name?`<span class="errm">${errs.name}</span>`:''}</div>
-  <div class="pills">${(sp()==='dog'?['Bruno','Sheru','Moti','Rocky','Bella','Coco']:['Simba','Luna','Oreo','Tiger','Kitty','Mishti']).map(n=>`<button type="button" class="pill" data-set="name" data-v="${n}" aria-pressed="${S.name===n}">${n}</button>`).join('')}</div>`,
+  <div class="fld"><label for="f_name">${sp()==='dog'?'Your dog\'s':'Your cat\'s'} name</label>${txt('name',sp()==='dog'?'e.g. Golu':'e.g. Billu','text','maxlength="16" autocomplete="off" autocapitalize="words"').replace('class="inp ','class="inp big ')}${errs.name?`<span class="errm">${errs.name}</span>`:''}</div>
+  <div class="pills">${(sp()==='dog'?['Golu','Sheru','Moti','Bholu','Tommy','Laddoo']:['Billu','Simba','Mithu','Kittu','Oreo','Chinki']).map(n=>`<button type="button" class="pill" data-set="name" data-v="${n}" aria-pressed="${S.name===n}">${n}</button>`).join('')}</div>`,
  breed:()=>{const list=sp()==='dog'?[['Indian breeds',INDIAN_DOGS],['All breeds',WORLD_DOGS],['Other',['Mixed breed','Not sure']]]:[['Cat breeds',CATS],['Other',['Mixed breed','Not sure']]];
   return `<span class="qn">Breed</span><h2>${esc(NM())} is a…</h2>
   <div class="pills">${POP[sp()].map(b=>`<button type="button" class="pill" data-set="breed" data-v="${esc(b)}" aria-pressed="${S.breed===b}">${esc(b.replace(' (Indian Pariah)','').replace(' (Indie)',''))}</button>`).join('')}</div>
@@ -356,7 +363,7 @@ const goBack=()=>{if(step>0){step--;errs={};render();$('#wzPane').scrollTop=0}};
 $('#wzBack').onclick=goBack;{const bt=$('#wzBackTop');if(bt)bt.onclick=goBack}
 
 /* ================= RESULT ================= */
-let orderStep='', insStep='', order={prod:'kit',size:'M',pay:'online'}, ins={plan:'complete',si:'50000',ill:'',pre:''};
+let orderStep='', insStep='', order={prod:'kit',size:'M',pay:'online'}, ins={plan:'popular',ill:'',pre:''};
 let busy=false;
 async function createID(){
   if(busy)return;busy=true;const nb=$('#wzNext');nb.disabled=true;nb.textContent='Creating ID…';
@@ -465,47 +472,18 @@ function orderHTML(){const nm=esc(S.name),P=`₹${KIT_PRICE.toLocaleString('en-I
    <div class="fld"><span class="lb">Collar size</span><div class="pills">${SIZES.map(([k,c])=>`<button type="button" class="pill" data-size="${k}" aria-pressed="${order.size===k}">${k} <small style="font-weight:600;opacity:.75">${c}</small></button>`).join('')}</div><span class="hint">Measure around ${nm}'s neck and add two fingers of space.</span></div>
    <div class="kit-buy"><div><b>${P}</b><span>Including delivery · Pay online or on delivery</span></div><button class="btn btn-saffron kit-cta" type="button" id="oNext">Order the kit →</button></div></div></div>`}
 /* ---- Plan details (same facts as /insurance/) ---- */
-const PLANS={
- essential:{title:'Essential',short:'Insurance, 10 WhatsApp vet consults a year, steel QR tag, partner clinic savings',tag:'Insurance plus everyday protection',
-  gets:['Pet insurance from a licensed insurer: illness, accidents, surgery and hospitalisation, tests and medicines for a covered claim','Cover amount of ₹25,000, ₹50,000 or ₹1,00,000','10 vet consultations a year on WhatsApp (photos, videos, voice notes)','More consultations at member prices after the first 10','Steel QR collar tag','Pet Passport: records, reminders and QR lost-and-found profile','Partner clinic savings, usually 10–15% where agreed','Spay / neuter discount up to 30% at participating clinics (after 30 days)'],
-  not:['GPS tracker and live location','Enhanced vet assistance']},
- complete:{title:'Complete · with GPS',short:'Everything in Essential plus a 4G GPS tracker and first year of tracking',tag:'Insurance, tracking and extra vet support',
-  gets:['Everything in Essential, with the same insurance policy and cover amounts','4G GPS tracker that you own','Live location tracking, first year included (then about ₹500 a year)','Enhanced vet assistance','Vet access after the first 10 consultations at a small fee each'],
-  not:[]}
-};
-const COVERED=['Vet treatment for new illnesses after the waiting period','Accidents and injuries: road accidents, falls, bites, swallowed objects','Surgery and hospital stays for a covered illness or accident','Tests and medicines your vet prescribes for that treatment','Up to your cover amount, within the policy sub-limits'];
-const NOT_COVERED=['Pre-existing conditions, anything seen before the policy started','Illness in the waiting period after you buy','Vaccines, deworming, flea and tick treatment, grooming and check-ups','Pregnancy, breeding and birth','Cosmetic procedures such as ear or tail cropping','Food, supplements and diet products','Injury from neglect, cruelty or fighting; racing, guarding or commercial dogs','Dental, behaviour and training costs, unless the policy says otherwise'];
-function planDetails(k){const p=PLANS[k],nm=esc(S.name||'your pet');const old=$('#planModal');old&&old.remove();
-  const m=document.createElement('div');m.id='planModal';m.className='pm';m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');m.setAttribute('aria-label',p.title+' plan details');
-  const li=(arr,cls)=>`<ul class="ticks ${cls||''}">${arr.map(x=>`<li>${x}</li>`).join('')}</ul>`;
-  m.innerHTML=`<div class="pm-sheet"><div class="pm-head"><div><span class="eyebrow">${k==='complete'?'Adds GPS':'Plan details'}</span><h3>${p.title}</h3><p class="hint">${p.tag}. Price on your quote, based on ${nm}'s breed, age and cover amount.</p></div><button type="button" class="xbtn" data-pmclose aria-label="Close">✕</button></div>
-   <div class="pm-body">
-    <h4>What ${nm} gets</h4>${li(p.gets)}
-    ${p.not.length?`<h4>Not in this plan</h4>${li(p.not,'no')}<p class="hint">Want these? Choose Complete.</p>`:''}
-    <div class="pm-two"><div class="hc ok"><h4>The insurance covers</h4>${li(COVERED)}</div><div class="hc no"><h4>Usually not covered</h4>${li(NOT_COVERED,'no')}</div></div>
-    <h4>Good to know</h4><ul class="pm-know"><li><b>Age limits:</b> insurers accept dogs and cats within an age range, often a few months up to around 8–10 years for a new policy.</li><li><b>Co-pay:</b> some policies ask you to pay part of a claim, especially for older animals. It is written in the quote.</li><li><b>Claims:</b> you pay the vet and send the bills; the insurer reimburses you as per the policy. We help you file.</li><li><b>Free-look period:</b> after buying you can review the policy and cancel if it doesn't suit you, as per the insurer's terms.</li><li><b>Final word:</b> the insurer's policy wording decides cover, limits and waiting periods.</li></ul>
-    <p class="hint">Partner clinic discounts are membership benefits, not insurance. <a href="/insurance/#covered" target="_blank" rel="noopener">Full comparison</a></p>
-   </div>
-   <div class="pm-foot"><button type="button" class="btn btn-ghost" data-pmclose>Close</button><button type="button" class="btn btn-blue" data-pmchoose="${k}">Choose ${k==='complete'?'Complete':'Essential'}</button></div></div>`;
-  document.body.appendChild(m);
-  const close=()=>{m.remove();document.removeEventListener('keydown',esc_)};const esc_=e=>{if(e.key==='Escape')close()};document.addEventListener('keydown',esc_);
-  m.addEventListener('click',e=>{if(e.target===m||e.target.closest('[data-pmclose]'))close();const c=e.target.closest('[data-pmchoose]');if(c){ins.plan=c.dataset.pmchoose;close();const b=$('#b-insure');if(b){b.innerHTML=insHTML();bindIns()}}});
-  setTimeout(()=>{const f=m.querySelector('[data-pmchoose]');f&&f.focus({preventScroll:true})},50)}
-function insHTML(){const nm=esc(S.name);
-  if(insStep==='done')return `<div class="blk-h"><div><span class="eyebrow">Insurance</span><h3>Quote requested for ${nm}</h3></div></div><div class="done-msg">✓ Request ${esc(ins.no)}: ${ins.plan==='complete'?'Complete':'Essential'} plan, ₹${(+ins.si).toLocaleString('en-IN')} cover. A licensed advisor will send your exact premium on WhatsApp.</div><p class="hint">The insurer decides cover and price after reviewing the details and photos.</p>`;
-  if(insStep==='docs'){const A=['Front','Back','Left','Right','Top'];return `<div class="blk-h"><div><span class="eyebrow">Insurance · step 2 of 2</span><h3>Photos the insurer may ask for</h3></div></div>
-   <p class="hint">Some insurers ask for 5 photos of ${nm} with today's newspaper visible. You can also send them later on WhatsApp.</p>
+function insHTML(){const nm=esc(S.name);const I=window.INS;
+  if(insStep==='done')return `<div class="blk-h"><div><span class="eyebrow">Insurance</span><h3>Request sent for ${nm}</h3></div></div><div class="done-msg">✓ Request ${esc(ins.no)}: ${esc(ins.planName||'Custom')} plan, ${I?I.inr(ins.price||0):'₹'+ins.price}/year. We'll check the details with Bajaj General and send ${nm}'s policy and a payment link on WhatsApp.</div><p class="hint">The insurer may ask for more photos or papers before issuing the policy.</p>`;
+  if(insStep==='docs'){const A=['Front','Back','Left','Right','Top'];return `<div class="blk-h"><div><span class="eyebrow">Insurance · step 2 of 2</span><h3>Photos for the insurer</h3></div></div>
+   <p class="hint">Bajaj General may ask for photos of ${nm} from 5 sides. Add them now to save time, or send them later on WhatsApp.</p>
    <div class="angles">${A.map(a=>`<label class="angle ${MEM.angles[a]?'done':''}">${MEM.angles[a]?`<img src="${MEM.angles[a]}" alt="${a}">`:`+<br>${a}`}<input type="file" accept="image/*" data-angle="${a}" aria-label="${a} photo"></label>`).join('')}</div>
-   ${S.kci==='yes'?`<div class="note blue">KCI pedigree on file (${esc(S.kciNo)}). Useful for higher cover amounts.</div>`:''}
-   ${!S.kycType?`<div class="note">Owner ID proof is needed before a policy is issued. You can add it in the ID details.</div>`:''}
-   <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-ghost" type="button" id="iBack">Back</button><button class="btn btn-blue" type="button" id="iSend">Request my quote</button></div>`}
-  return `<div class="blk-h"><div><span class="eyebrow">Insurance · step 1 of 2</span><h3>Protect ${nm}</h3></div><span class="hint">Breed, age and vet are already filled in from the ID.</span></div>
-   <div class="plan-pick">${['essential','complete'].map(k=>`<div class="pp-opt ${ins.plan===k?'on':''}"><button type="button" class="choice" data-plan="${k}" aria-pressed="${ins.plan===k}">${PLANS[k].title}<small>${PLANS[k].short}</small></button><button type="button" class="pp-more" data-plandetail="${k}">See plan details →</button></div>`).join('')}</div>
-   <div class="fld"><span class="lb">Cover amount</span><div class="pills">${['25000','50000','100000'].map(v=>`<button type="button" class="pill" data-si="${v}" aria-pressed="${ins.si===v}">₹${(+v).toLocaleString('en-IN')}</button>`).join('')}</div><span class="hint">Options depend on the insurer and ${nm}'s breed and age.</span></div>
-   <div class="fld"><span class="lb">Has ${nm} been ill or injured in the last 12 months?</span><div class="pills">${['No','Yes'].map(v=>`<button type="button" class="pill" data-ill="${v}" aria-pressed="${ins.ill===v}">${v}</button>`).join('')}</div></div>
-   <div class="fld"><span class="lb">Any ongoing condition?</span><div class="pills">${['No','Yes'].map(v=>`<button type="button" class="pill" data-pre="${v}" aria-pressed="${ins.pre===v}">${v}</button>`).join('')}</div><span class="hint">Pre-existing conditions are usually not covered. Declaring them avoids claim problems later.</span></div>
+   <div class="note">We'll ask for your PAN on WhatsApp, for the insurer's KYC. Nothing to pay yet.</div>
+   <div class="ins-acts"><button class="btn btn-ghost" type="button" id="iBack">Back</button><button class="btn btn-blue" type="button" id="iSend">Send my request</button></div>`}
+  return `<div class="blk-h"><div><span class="eyebrow">Insurance · step 1 of 2</span><h3>Protect ${nm}</h3></div><span class="hint">Prices for ${nm}'s breed and age.</span></div>
+   <div class="ins-qs"><div class="fld"><span class="lb">Has ${nm} been ill or injured in the last 12 months?</span><div class="pills">${['No','Yes'].map(v=>`<button type="button" class="pill" data-ill="${v}" aria-pressed="${ins.ill===v}">${v}</button>`).join('')}</div></div>
+   <div class="fld"><span class="lb">Any ongoing condition?</span><div class="pills">${['No','Yes'].map(v=>`<button type="button" class="pill" data-pre="${v}" aria-pressed="${ins.pre===v}">${v}</button>`).join('')}</div><span class="hint">Conditions from before the policy aren't covered. Telling us now avoids claim problems later.</span></div></div>
    <span class="errm" id="iErr"></span>
-   <div><button class="btn btn-blue" type="button" id="iNext">Continue</button></div>`}
+   <div id="insB"></div>`}
 function jump(k){const el=$('#b-'+k);el&&el.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'})}
 function bindResult(){
   $('#resFlip').onclick=()=>$('#resFlip').classList.toggle('flipped');$('#resFlipBtn').onclick=()=>$('#resFlip').classList.toggle('flipped');
@@ -565,20 +543,24 @@ function bindOrder(){const b=$('#b-order');
     api('order.php',{id_no:S.idNo,product:'kit',size:order.size,name:$('#oa1').value,mobile:m,address:a,city:$('#oa4').value,state:$('#oa5').value,pin:p,payment:order.pay==='cod'?'cod':'online'})
       .then(j=>{if(j.payment==='online'){order.pending=j.order_no;payOnline(j.order_no)}else codDone(j.order_no)})
       .catch(fail)}}
-function bindIns(){const b=$('#b-insure');
-  b.querySelectorAll('[data-plan]').forEach(x=>x.onclick=()=>{ins.plan=x.dataset.plan;b.innerHTML=insHTML();bindIns()});
-  b.querySelectorAll('[data-plandetail]').forEach(x=>x.onclick=()=>planDetails(x.dataset.plandetail));
-  ['si','ill','pre'].forEach(k=>b.querySelectorAll(`[data-${k}]`).forEach(x=>x.onclick=()=>{ins[k]=x.dataset[k];b.innerHTML=insHTML();bindIns()}));
-  const n=$('#iNext');if(n)n.onclick=()=>{if(!ins.ill||!ins.pre){$('#iErr').textContent='Please answer both health questions.';return}insStep='docs';b.innerHTML=insHTML();bindIns()};
+function bindIns(){const b=$('#b-insure');const I=window.INS;
+  ['ill','pre'].forEach(k=>b.querySelectorAll(`[data-${k}]`).forEach(x=>x.onclick=()=>{ins[k]=x.dataset[k];b.querySelectorAll(`[data-${k}]`).forEach(y=>y.setAttribute('aria-pressed',y===x));const e=$('#iErr');if(e)e.textContent=''}));
+  const box=$('#insB');
+  if(box&&I){const lp=I.loadPick();const pet=I.petFromS(S);
+    I.mount(box,{pet,locked:true,pick:ins.pick||(lp&&lp.pick),ctaLabel:()=>'Continue with this plan',onChange:st=>{ins.pick=I.availablePick(st.p,st.pick)},
+      onCta:x=>{ins.pick=x.pick;ins.plan=x.plan;ins.price=x.price;ins.planName=x.plan==='custom'?'Custom':I.PLANS[x.plan].name;
+        if(!ins.ill||!ins.pre){$('#iErr').textContent='Please answer both health questions above.';$('#iErr').scrollIntoView({behavior:reduce?'auto':'smooth',block:'center'});return}
+        insStep='docs';b.innerHTML=insHTML();bindIns();jump('insure')}})}
+  else if(box){box.innerHTML='<p class="hint">Loading plans…</p>';setTimeout(()=>{if(window.INS){b.innerHTML=insHTML();bindIns()}},800)}
   const bk=$('#iBack');if(bk)bk.onclick=()=>{insStep='';b.innerHTML=insHTML();bindIns()};
   b.querySelectorAll('[data-angle]').forEach(i=>i.addEventListener('change',()=>readImg(i.files[0],u=>{MEM.angles[i.dataset.angle]=u;b.innerHTML=insHTML();bindIns()})));
   const s=$('#iSend');if(s)s.onclick=()=>{
-    const done=no=>{ins.no=no;insStep='done';b.innerHTML=insHTML();confetti(60)};
+    const done=(no,price)=>{ins.no=no;if(price)ins.price=price;insStep='done';b.innerHTML=insHTML();confetti(60)};
     if(!S.saved){done('Q-'+(hash(S.idNo+ins.plan+Date.now())%90000+10000));return}
     s.disabled=true;s.textContent='Sending…';
-    const fd=new FormData();fd.append('data',JSON.stringify({id_no:S.idNo,plan:ins.plan,si:ins.si,ill:ins.ill,pre:ins.pre}));
+    const fd=new FormData();fd.append('data',JSON.stringify({id_no:S.idNo,plan:ins.plan,pick:ins.pick,price:ins.price,ill:ins.ill,pre:ins.pre}));
     Object.entries(MEM.angles).forEach(([k,u])=>fd.append('angle_'+k,dataURLtoBlob(u),k+'.jpg'));
-    api('quote.php',fd).then(j=>done(j.quote_no)).catch(e=>{s.disabled=false;s.textContent='Request my quote';toast(e.error||'Could not send. Please try again.')})}}
+    api('quote.php',fd).then(j=>done(j.quote_no,j.price)).catch(e=>{s.disabled=false;s.textContent='Send my request';toast(e.error||'Could not send. Please try again.')})}}
 
 /* ---- Download card as PNG (front + back) ---- */
 let dl=null;
@@ -683,4 +665,6 @@ function hashOpen(){if(location.hash==='#make-id'){S.idNo&&S.saved&&(S={...blank
 hashOpen();addEventListener('hashchange',hashOpen);
 // Older browsers without container query units: size ID cards from their width
 if(!(window.CSS&&CSS.supports&&CSS.supports('width','1cqw'))&&window.ResizeObserver){const ro=new ResizeObserver(es=>es.forEach(en=>en.target.style.setProperty('--cq',(en.contentRect.width/100)+'px')));const watch=()=>$$('.idc-wrap').forEach(w=>{if(!w.__ro){w.__ro=1;ro.observe(w)}});watch();new MutationObserver(watch).observe(document.body,{childList:true,subtree:true})}
+// shared with assets/ins.js (insurance plans)
+window.IPI={openWizard:(sp,goal)=>open(sp,goal),breeds:{INDIAN_DOGS,WORLD_DOGS,CATS,POP}};
 })();

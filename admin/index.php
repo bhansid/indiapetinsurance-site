@@ -7,6 +7,7 @@
  */
 declare(strict_types=1);
 require dirname(__DIR__) . '/api/lib/bootstrap.php';
+require_once dirname(__DIR__) . '/api/lib/insurance.php';
 require dirname(__DIR__) . '/api/lib/razorpay.php';
 header('X-Robots-Tag: noindex, nofollow');
 header('X-Frame-Options: DENY');
@@ -83,7 +84,7 @@ if ($page === 'export') {
     $sets = [
         'pets' => 'SELECT p.id_no, p.name, p.species, p.breed, p.gender, p.city, p.state, p.clinic, u.name AS owner, u.mobile, u.email, p.scan_count, p.status, p.created_at FROM pets p JOIN users u ON u.id = p.owner_id ORDER BY p.id DESC',
         'orders' => 'SELECT o.order_no, p.id_no, p.name AS pet, o.product, o.ship_name, o.ship_mobile, o.ship_address, o.ship_city, o.ship_state, o.ship_pin, o.status, o.payment_method, o.payment_status, o.amount_paise / 100 AS amount_rupees, o.rzp_payment_id, o.rzp_mode, o.paid_at, o.notes, o.created_at FROM orders o JOIN pets p ON p.id = o.pet_id ORDER BY o.id DESC',
-        'quotes' => 'SELECT qq.quote_no, p.id_no, p.name AS pet, p.breed, qq.plan, qq.sum_insured, qq.ill_12m, qq.ongoing, u.name AS owner, u.mobile, qq.status, qq.notes, qq.created_at FROM quotes qq JOIN pets p ON p.id = qq.pet_id JOIN users u ON u.id = qq.owner_id ORDER BY qq.id DESC',
+        'quotes' => 'SELECT qq.quote_no, p.id_no, p.name AS pet, p.breed, qq.plan, qq.price AS price_per_year, qq.premium AS bajaj_premium, qq.covers, qq.sum_insured, qq.ill_12m, qq.ongoing, u.name AS owner, u.mobile, qq.status, qq.notes, qq.created_at FROM quotes qq JOIN pets p ON p.id = qq.pet_id JOIN users u ON u.id = qq.owner_id ORDER BY qq.id DESC',
         'owners' => "SELECT u.name, u.mobile, u.email, u.marketing AS marketing_opt_in, u.status, u.created_at, u.last_login_at, (SELECT COUNT(*) FROM pets p WHERE p.owner_id = u.id) AS ids FROM users u WHERE u.role = 'owner' ORDER BY u.id DESC",
         'marketing' => "SELECT u.name, u.mobile, u.email, u.created_at FROM users u WHERE u.role = 'owner' AND u.marketing = 1 AND u.status = 'active' ORDER BY u.id DESC",
     ];
@@ -391,7 +392,7 @@ case 'quotes':
     $total = (int)q("SELECT COUNT(*) FROM $tbl x WHERE $where", $args)->fetchColumn();
     $rows = q("SELECT x.*, p.id_no, p.name AS pet, p.breed, u.name AS owner, u.mobile AS omobile FROM $tbl x JOIN pets p ON p.id = x.pet_id JOIN users u ON u.id = x.owner_id WHERE $where ORDER BY x.id DESC LIMIT $per OFFSET $off", $args)->fetchAll();
     ?>
-    <div class="head"><div><h1><?= $isO ? 'Kit orders' : 'Insurance quote requests' ?></h1><p class="muted"><?= $total ?> found<?= $isO ? ' · safety kits, ₹1,000 · online or cash on delivery. Ship only orders marked Paid online or Cash on delivery.' : ' · follow up with a licensed advisor' ?></p></div><?php if (can('export')): ?><a class="btn ghost" href="/admin/?p=export&t=<?= $tbl ?>">Export CSV</a><?php endif; ?></div>
+    <div class="head"><div><h1><?= $isO ? 'Kit orders' : 'Insurance quote requests' ?></h1><p class="muted"><?= $total ?> found<?= $isO ? ' · safety kits, ₹1,000 · online or cash on delivery. Ship only orders marked Paid online or Cash on delivery.' : ' · check on the Bajaj portal, then send the policy and payment link' ?></p></div><?php if (can('export')): ?><a class="btn ghost" href="/admin/?p=export&t=<?= $tbl ?>">Export CSV</a><?php endif; ?></div>
     <form class="filters" method="get"><input type="hidden" name="p" value="<?= $page ?>"><select name="st" onchange="this.form.submit()"><option value="">All statuses</option><?php foreach ($statuses as $s): ?><option <?= $stt === $s ? 'selected' : '' ?>><?= $s ?></option><?php endforeach; ?></select></form>
     <div class="card"><div class="tbl-wrap"><table>
     <tr><th><?= $isO ? 'Order' : 'Request' ?></th><th>For</th><?= $isO ? '<th>Product</th><th>Payment</th><th>Deliver to</th>' : '<th>Plan</th><th>Health</th><th>Owner</th>' ?><th>Status &amp; notes</th><th>Created</th></tr>
@@ -399,7 +400,7 @@ case 'quotes':
       <td class="mono nowrap"><?= e($isO ? $r['order_no'] : $r['quote_no']) ?></td>
       <td><a href="/admin/?p=pet&id=<?= (int)$r['pet_id'] ?>"><?= e($r['pet']) ?></a><br><span class="muted small"><?= e($r['breed']) ?></span></td>
       <?php if ($isO): ?><td><?= e(product_label($r['product'])) ?></td><td class="nowrap"><?= pay_pill($r) ?></td><td><?= e($r['ship_name']) ?> · +91 <?= e($r['ship_mobile']) ?><br><span class="small"><?= e($r['ship_address']) ?>, <?= e($r['ship_city']) ?>, <?= e($r['ship_state']) ?> <?= e($r['ship_pin']) ?></span></td>
-      <?php else: ?><td><?= e(ucfirst($r['plan'])) ?><br><span class="small">₹<?= number_format((int)$r['sum_insured']) ?> cover</span></td><td class="small">Ill in 12m: <?= e($r['ill_12m']) ?><br>Ongoing: <?= e($r['ongoing']) ?></td><td><?= e($r['owner']) ?><br><a class="small" href="https://wa.me/91<?= e($r['omobile']) ?>" target="_blank" rel="noopener">+91 <?= e($r['omobile']) ?></a></td><?php endif; ?>
+      <?php else: $cv = json_decode((string)($r['covers'] ?? ''), true); ?><td><b><?= e(ucfirst($r['plan'])) ?></b><?= !empty($r['price']) ? ' · ₹' . number_format((int)$r['price']) . '/yr' : '' ?><br><span class="small"><?= is_array($cv) ? e(ins_covers_text($cv)) : '₹' . number_format((int)$r['sum_insured']) . ' cover' ?></span><?php if (!empty($r['premium'])): ?><br><span class="small muted">Bajaj premium about ₹<?= number_format((int)$r['premium']) ?> incl. GST</span><?php endif; ?></td><td class="small">Ill in 12m: <?= e($r['ill_12m']) ?><br>Ongoing: <?= e($r['ongoing']) ?></td><td><?= e($r['owner']) ?><br><a class="small" href="https://wa.me/91<?= e($r['omobile']) ?>" target="_blank" rel="noopener">+91 <?= e($r['omobile']) ?></a></td><?php endif; ?>
       <td style="min-width:220px"><?php if (can('status')): ?><form method="post" class="form" style="gap:6px"><?= csrf_field() ?><input type="hidden" name="a" value="<?= $isO ? 'order_status' : 'quote_status' ?>"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><input type="hidden" name="back" value="p=<?= $page ?>"><select name="status"><?php foreach ($statuses as $s): ?><option <?= $r['status'] === $s ? 'selected' : '' ?>><?= $s ?></option><?php endforeach; ?></select><input name="notes" value="<?= e($r['notes']) ?>" placeholder="Notes"><button class="btn sm">Save</button></form><?php else: ?><?= pill($r['status']) ?><?php endif; ?></td>
       <td class="nowrap"><?= fmt_dt($r['created_at']) ?></td></tr><?php endforeach; ?>
     <?php if (!$rows): ?><tr><td colspan="7" class="muted">Nothing yet.</td></tr><?php endif; ?></table></div><?php pager($total, $per, $pg, 'p=' . $page . '&st=' . urlencode((string)$stt)); ?></div>

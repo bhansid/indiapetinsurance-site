@@ -3,9 +3,15 @@
 declare(strict_types=1);
 require __DIR__ . '/api/lib/bootstrap.php';
 header('X-Robots-Tag: noindex, nofollow');
-if (!installed()) { http_response_code(503); exit('Coming soon'); }
-
 $idNo = strtoupper(preg_replace('/[^A-Za-z0-9-]/', '', (string)($_GET['id'] ?? '')));
+// Sample profile for the "scan Golu's tag" demo on the homepage. No database needed.
+$demo = $idNo === 'DEMO';
+if (!$demo && !installed()) { http_response_code(503); exit('Coming soon'); }
+if ($demo) {
+    $p = ['id_no' => 'IPI-JK-26-000001', 'name' => 'Golu', 'breed' => 'Labrador', 'gender' => 'm', 'pub_phone' => 1, 'owner_mobile' => '', 'pub_vet' => 1, 'clinic' => 'City Vet Clinic, Jammu', 'pub_allergy' => 1];
+    $d = ['colour' => 'Golden', 'conditions' => 'Friendly. Allergic to chicken.', 'marks' => 'White patch on chest'];
+    $hasPhoto = false; $area = 'Gandhi Nagar, Jammu'; $first = 'Rahul';
+} else {
 $st = db()->prepare("SELECT p.*, u.name AS owner_name, u.mobile AS owner_mobile FROM pets p JOIN users u ON u.id = p.owner_id WHERE p.id_no = ? AND p.status = 'active'");
 $st->execute([$idNo]);
 $p = $st->fetch();
@@ -28,6 +34,7 @@ if ($p) {
     $area = $p['pub_addr'] === 'hidden' ? '' : ($p['pub_addr'] === 'exact' ? implode(', ', array_filter([$d['oHouse'] ?? '', $d['oLocality'] ?? '', $d['oCity'] ?? ''])) : implode(', ', array_filter([$d['oLocality'] ?? '', $d['oCity'] ?? ''])));
     $first = explode(' ', (string)$p['owner_name'])[0];
 }
+}
 http_response_code($p ? 200 : 404);
 ?><!doctype html>
 <html lang="en-IN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow">
@@ -44,7 +51,11 @@ http_response_code($p ? 200 : 404);
       <?php if ($hasPhoto): ?><img src="/p.php?id=<?= e($p['id_no']) ?>&photo=1" alt="Photo of <?= e($p['name']) ?>"><?php endif; ?>
       <div><span class="pill ok">Found pet profile</span><h1>Hi, I'm <?= e($p['name']) ?>!</h1><p class="muted"><?= e($p['breed']) ?> · <?= $p['gender'] === 'f' ? 'Female' : 'Male' ?><?= !empty($d['colour']) ? ' · ' . e($d['colour']) : '' ?></p></div>
     </div>
-    <?php if ($p['pub_phone'] && $p['owner_mobile']): ?>
+    <?php if ($demo): ?>
+      <div class="alert">This is a sample profile. On a real tag, the buttons below call or WhatsApp the owner straight away.</div>
+      <a class="btn big" href="/">📞 Call Rahul (owner)</a>
+      <a class="btn ghost" href="/">WhatsApp Rahul</a>
+    <?php elseif ($p['pub_phone'] && $p['owner_mobile']): ?>
       <a class="btn big" href="tel:+91<?= e($p['owner_mobile']) ?>">📞 Call <?= e($first) ?> · +91 <?= e($p['owner_mobile']) ?></a>
       <a class="btn ghost" href="https://wa.me/91<?= e($p['owner_mobile']) ?>?text=<?= rawurlencode('Hi, I found ' . $p['name'] . ' (ID ' . $p['id_no'] . ').') ?>" rel="noopener">WhatsApp <?= e($first) ?></a>
     <?php else: ?><div class="alert">The owner chose to hide their number. Please contact IndiaPetInsurance.com support with ID <b><?= e($p['id_no']) ?></b>.</div><?php endif; ?>
@@ -56,6 +67,6 @@ http_response_code($p ? 200 : 404);
       <dt>ID number</dt><dd class="mono"><?= e($p['id_no']) ?></dd>
     </dl>
     <div class="alert">🔒 Medical records are private. The owner can share them with a vet.</div>
-    <p class="muted small">Want an ID like this for your own dog or cat? <a href="/#make-id">Make one free</a>.</p>
+    <p class="muted small">Want an ID like this for your own dog or cat? <a href="/?start=dog">Make one free</a>.</p>
   <?php endif; ?>
 <p class="muted small" style="text-align:center;margin-top:18px"><a href="/privacy-policy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="/refund-policy/">Returns &amp; refunds</a></p></main></body></html>

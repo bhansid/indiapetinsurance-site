@@ -141,6 +141,10 @@ function migrations(): array {
         'CREATE INDEX idx_orders_rzp ON orders (rzp_order_id)',
         // No-password flow: each ID carries a private owner key (only its SHA-256 is stored)
         'ALTER TABLE pets ADD COLUMN owner_key_hash VARCHAR(64) NULL',
+        // Insurance plans: chosen covers (JSON), our yearly price and the estimated insurer premium (₹, incl. GST)
+        'ALTER TABLE quotes ADD COLUMN covers TEXT NULL',
+        'ALTER TABLE quotes ADD COLUMN price INT NULL',
+        'ALTER TABLE quotes ADD COLUMN premium INT NULL',
     ];
 }
 function run_migrations(PDO $pdo): void {

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="40 20 280 380" role="img" aria-label="One-press travel water bottle with a built-in drinking cup on top">
+<defs><linearGradient id="body" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#C9D6FF"/><stop offset=".2" stop-color="#F1F4FF"/><stop offset=".6" stop-color="#AFC1FF"/><stop offset="1" stop-color="#6E8CF0"/></linearGradient>
+<linearGradient id="water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8ADAFF" stop-opacity=".9"/><stop offset="1" stop-color="#2E9BEA" stop-opacity=".95"/></linearGradient>
+<linearGradient id="cup" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF9A5C"/><stop offset="1" stop-color="#E25F14"/></linearGradient>
+<linearGradient id="cap" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2A3346"/><stop offset=".5" stop-color="#4A5470"/><stop offset="1" stop-color="#151C2C"/></linearGradient>
+<filter id="sh" x="-30%" y="-10%" width="160%" height="130%"><feDropShadow dx="0" dy="16" stdDeviation="14" flood-color="#0D1B3E" flood-opacity=".22"/></filter></defs>
+<g filter="url(#sh)">
+<rect x="132" y="150" width="96" height="236" rx="32" fill="url(#body)"/>
+<rect x="140" y="232" width="80" height="146" rx="26" fill="url(#water)"/>
+<rect x="124" y="122" width="112" height="40" rx="12" fill="url(#cap)"/>
+<path d="M92 64 Q92 50 106 50 L254 50 Q268 50 268 64 L262 104 Q260 124 240 124 L120 124 Q100 124 98 104 Z" fill="url(#cup)"/>
+<path d="M108 60 L252 60 L247 94 Q245 108 232 108 L128 108 Q115 108 113 94 Z" fill="#7A2E07" opacity=".35"/>
+<path d="M112 78 L248 78 L246 94 Q244 106 232 106 L128 106 Q116 106 114 94 Z" fill="url(#water)"/>
+<path d="M116 80 Q180 72 244 80" stroke="#fff" stroke-width="3" fill="none" opacity=".7"/>
+<rect x="222" y="170" width="24" height="42" rx="9" fill="#FF7A2F"/><rect x="226" y="176" width="16" height="10" rx="4" fill="#fff" opacity=".85"/>
+</g>
+<rect x="150" y="168" width="10" height="196" rx="5" fill="#fff" opacity=".45"/>
+<path d="M172 232 Q180 150 180 112" stroke="#7FD3FF" stroke-width="4" stroke-dasharray="6 6" fill="none" opacity=".9"/>
+<text x="252" y="198" font-family="Plus Jakarta Sans,Arial,sans-serif" font-weight="800" font-size="14" fill="#E25F14">PRESS</text></svg>
