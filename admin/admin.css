@@ -17,7 +17,7 @@ pre.code{display:block;padding:12px;overflow:auto;white-space:pre-wrap}
 .btn.ghost:hover{border-color:var(--ink)}
 .btn.danger{background:var(--red)}
 .btn.sm{padding:7px 13px;font-size:.82rem}
-.btn.big{width:100%;padding:16px;font-size:1.05rem;background:var(--green);margin:6px 0}
+.btn.big{width:100%;padding:16px;font-size:1.05rem;background:#0B7F46;margin:6px 0}
 input,select,textarea{font:inherit;color:inherit;width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:#fff;outline:none;min-width:0}
 input:focus,select:focus,textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(36,87,245,.12)}
 label{display:grid;gap:5px;font-weight:700;font-size:.84rem;color:var(--ink2)}
@@ -99,3 +99,6 @@ td.nowrap{white-space:nowrap}
 .sw{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-weight:600;font-size:.88rem}
 .sw input[type=checkbox]{width:20px;height:20px;accent-color:var(--green)}
 .sw select{width:auto}
+
+/* contrast */
+.brand small{color:#C2410C}.pill.ok{color:#0A6B3B}

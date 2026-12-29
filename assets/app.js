@@ -190,10 +190,10 @@ let step=0, goal='', flash='', errs={}, view='steps', otpSent=false;
 const wiz=$('#wiz'), Q=$('#wzQ');
 function firstIncomplete(){for(let i=0;i<STEPS.length;i++){if(Object.keys(validate(STEPS[i])).length)return i}return STEPS.length-1}
 function prefill(){const p=(ME&&ME.profile)||{},u=(ME&&ME.user)||{};return {oName:u.name||p.oName||'',oMobile:u.mobile||p.oMobile||'',oEmail:p.oEmail||'',oHouse:p.oHouse||'',oLocality:p.oLocality||'',oCity:p.oCity||'Jammu',oState:p.oState||'Jammu and Kashmir',oPin:p.oPin||'',eName:p.eName||'',eMobile:p.eMobile||''}}
-function resetFlow(){MEM.photo='';MEM.pcheck='';MEM.docs=[];MEM.kycFiles=[];MEM.angles={};orderStep='';insStep='';order={prod:'kit',size:'M',pay:'online'};ins={plan:'popular',ill:'',pre:''};step=0}
+function resetFlow(){MEM.pw='';MEM.pwMode='';MEM.photo='';MEM.pcheck='';MEM.docs=[];MEM.kycFiles=[];MEM.angles={};orderStep='';insStep='';order={prod:'kit',size:'M',pay:'online'};ins={plan:'popular',ill:'',pre:''};step=0}
 function open(spc,g,fresh){load();if(fresh){S={...blank(),...prefill()};resetFlow();save()}goal=g||'';errs={};if(goal==='insure'&&!S.idNo)S.entry='insurance';else if(!S.name&&!S.idNo)S.entry=S.entry||'id';
   if(S.idNo&&S.cTerms){view='result'}else{view='steps';if(!S.name){if(spc)S.species=spc;step=0}else step=firstIncomplete()}
-  wiz.hidden=false;document.body.classList.add('wiz-open');render();if(innerWidth>900)setTimeout(()=>{const f=Q.querySelector('input,button');f&&f.focus({preventScroll:true})},60)}
+  wiz.hidden=false;document.body.classList.add('wiz-open');try{if(!(history.state&&history.state.ipiWiz))history.pushState({ipiWiz:1},'')}catch(e){}render();if(innerWidth>900)setTimeout(()=>{const f=Q.querySelector('input,button');f&&f.focus({preventScroll:true})},60)}
 function close(){save();wiz.hidden=true;document.body.classList.remove('wiz-open');if(document.body.dataset.page==='account')location.reload()}
 $$('[data-start]').forEach(b=>b.addEventListener('click',()=>open(b.dataset.start,b.dataset.goal,!!b.dataset.new)));
 {const q=new URLSearchParams(location.search).get('start');if(q==='dog'||q==='cat')setTimeout(()=>open(q),300)}
@@ -268,10 +268,12 @@ const VIEWS={
   ${fld('rabies','Last anti-rabies vaccine',txt('rabies','','date',`max="${new Date().toISOString().slice(0,10)}"`),'We\'ll remind you before the next one',1)}
   <div class="fld"><span class="lb">Vaccination card <span class="opt">(optional)</span></span>${drop('f_docs','Add a photo or PDF','You can also add it later.',true)}${filesHTML(MEM.docs,'docs')}</div>
   <div class="grid2">${fld('conditions','Allergies or conditions',txt('conditions','e.g. Allergic to chicken'),'',1)}${fld('clinic','Vet clinic',txt('clinic','e.g. City Vet Clinic'),'',1)}</div>`,
- owner:()=>`<span class="qn">You</span><h2>Who should a finder call?</h2><p class="sub">No password or account needed.</p>
+ owner:()=>`<span class="qn">You</span><h2>Who should a finder call?</h2><p class="sub">This also creates your account, so you can see ${esc(NM())}'s records anytime. Free for 3 months, then ₹299 for 12 months.</p>
   ${fld('oName','Your name',txt('oName','Full name','text','autocomplete="name" autocapitalize="words"'))}
   <div class="fld"><label for="f_oMobile">WhatsApp number</label><div class="pfx"><span>+91</span>${txt('oMobile','10 digits','tel','inputmode="numeric" maxlength="10" autocomplete="tel-national"')}</div>
   ${errs.oMobile?`<span class="errm">${errs.oMobile}</span>`:'<span class="hint">A finder calls you on this. You choose what\'s shown on the next screen.</span>'}</div>
+  ${loggedOwner()?`<div class="acct-note">✓ Saving to your account · ${esc(ME.user.name)}</div>`:`<div class="fld"><label for="f_pw">${MEM.pwMode==='login'?'Your account password':'Create a password'}</label><div class="pwbox"><input class="inp${errs.password?' err':''}" id="f_pw" type="password" data-mem="pw" value="${esc(MEM.pw||'')}" autocomplete="${MEM.pwMode==='login'?'current-password':'new-password'}" ${errs.password?'aria-invalid="true" ':''}aria-describedby="f_pw_h"><button type="button" class="pwshow" data-pwshow aria-label="Show password">Show</button></div>
+  ${errs.password?`<span class="errm" id="f_pw_h">${esc(errs.password)}</span>`:`<span class="hint" id="f_pw_h">${MEM.pwMode==='login'?'This mobile already has an account. <a href="/account/?forgot" target="_blank" rel="noopener">Forgot password?</a>':'At least 8 characters. Log in later with your mobile number and this password.'}</span>`}</div>`}
   <div class="wa-opt"><label class="check"><input type="checkbox" data-chk="cWa" ${S.cWa?'checked':''}><span><b>Send ${esc(NM())}'s updates on WhatsApp</b><span class="hint">Vaccine reminders, ID card and order updates.</span></span></label>
   <label class="check"><input type="checkbox" data-chk="cMkt" ${S.cMkt?'checked':''}><span><b>Send me offers and care tips on WhatsApp</b><span class="hint">Optional. Reply STOP any time.</span></span></label></div>
   <div class="grid2">${fld('oLocality','Locality',txt('oLocality','e.g. Gandhi Nagar'))}${fld('oCity','City',txt('oCity','e.g. Jammu','text','autocomplete="address-level2"'))}</div>
@@ -288,11 +290,15 @@ const VIEWS={
 };
 const fmt=d=>{if(!d)return '';const x=new Date(d);return isNaN(x)?d:x.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})};
 
+function loggedOwner(){return !!(ME&&ME.user&&ME.user.role==='owner')}
+function savedKeys(){let k={};try{k=JSON.parse(localStorage.getItem('ipi-keys')||'{}')||{}}catch(e){}return k}
+function rememberKey(id,key){if(!id||!key)return;const k=savedKeys();k[id]=key;try{localStorage.setItem('ipi-keys',JSON.stringify(k))}catch(e){}}
 function validate(id){const e={},ph=/^[6-9]\d{9}$/;
   if(id==='name'&&!S.name.trim())e.name='Please add a name.';
   if(id==='breed'&&!S.breed)e.breed='Pick a breed, or choose "Mixed breed" or "Not sure".';
   if(id==='basics'){if(!S.gender)e.gender='Please choose one.';if(S.dobMode==='dob'&&S.dob&&new Date(S.dob)>new Date())e.dob='Birth date can\'t be in the future.'}
   if(id==='photo'){if(!MEM.photo)e.photo=`Add a photo of ${NM()} to continue.`;else if(MEM.pcheck==='scanning')e.photo='One second, still checking the photo.';else if(MEM.pcheck==='none'||MEM.pcheck==='other')e.photo='Choose another photo, or tap "use it anyway".'}
+  if(id==='owner'&&!loggedOwner()){const pw=MEM.pw||'';if(MEM.pwMode==='login'?!pw:pw.length<8)e.password=MEM.pwMode==='login'?'Enter your account password.':'Create a password of at least 8 characters.'}
   if(id==='owner'){if(!S.oName.trim())e.oName='Please add your name.';if(!ph.test(S.oMobile))e.oMobile='Enter a valid 10-digit Indian mobile.';if(S.oEmail&&!/^\S+@\S+\.\S+$/.test(S.oEmail))e.oEmail='That email looks incomplete.';if(!S.oLocality.trim())e.oLocality='Add your locality.';if(!S.oCity.trim())e.oCity='Add your city.';if(S.oPin&&!/^\d{6}$/.test(S.oPin))e.oPin='PIN codes are 6 digits.'}
   if(id==='review'&&!S.cTerms)e.cTerms='Please tick this to create the ID.';
   return e}
@@ -315,7 +321,7 @@ function render(anim=true){
 }
 function hasInput(id){return id==='health'?!!(S.records||S.rabies||MEM.docs.length||S.conditions||S.clinic):true}
 function bind(){
-  Q.querySelectorAll('[data-k]').forEach(el=>el.addEventListener('input',()=>{let v=el.value;if(el.type==='tel'||['oPin','chipNo'].includes(el.dataset.k))v=v.replace(/\D/g,'');if(v!==el.value)el.value=v;S[el.dataset.k]=v;if(el.dataset.k==='oMobile'){S.oVerified=false}delete errs[el.dataset.k];el.classList.remove('err');if(el.dataset.k==='name')flash='name';save();updateCard();if(el.dataset.k!=='oMobile')refreshNext()}));
+  Q.querySelectorAll('[data-k]').forEach(el=>el.addEventListener('input',()=>{let v=el.value;if(el.type==='tel'||['oPin','chipNo'].includes(el.dataset.k))v=v.replace(/\D/g,'');if(v!==el.value)el.value=v;S[el.dataset.k]=v;if(el.dataset.k==='oMobile'){S.oVerified=false;MEM.pwMode=''}delete errs[el.dataset.k];el.classList.remove('err');if(el.dataset.k==='name')flash='name';save();updateCard();if(el.dataset.k!=='oMobile')refreshNext()}));
   Q.querySelectorAll('[data-set]').forEach(b=>b.addEventListener('click',()=>{S[b.dataset.set]=b.dataset.v;delete errs[b.dataset.set];if(b.dataset.set==='breed')flash='breed';if(b.dataset.set==='species'){S.breed=''}save();
     if(b.dataset.set==='species'){MEM.photo='';MEM.pcheck='';S.photoCheck='';render(false);const n=$('#f_name');if(n&&!S.name)n.focus();return}
     if(b.dataset.set==='name'&&STEPS[step]==='name'){render(false);return}
@@ -324,6 +330,8 @@ function bind(){
   Q.querySelectorAll('[data-chk]').forEach(c=>c.addEventListener('change',()=>{S[c.dataset.chk]=c.checked;delete errs[c.dataset.chk];save();render(false)}));
   Q.querySelectorAll('[data-goto]').forEach(b=>b.addEventListener('click',()=>{step=STEPS.indexOf(b.dataset.goto);render()}));
   Q.querySelectorAll('[data-rm]').forEach(b=>b.addEventListener('click',()=>{MEM[b.dataset.rm].splice(+b.dataset.i,1);render(false)}));
+  Q.querySelectorAll('[data-mem]').forEach(el=>el.addEventListener('input',()=>{MEM[el.dataset.mem]=el.value;delete errs[el.dataset.mem==='pw'?'password':el.dataset.mem];el.classList.remove('err')}));
+  Q.querySelectorAll('[data-pwshow]').forEach(b=>b.addEventListener('click',()=>{const i=b.previousElementSibling;const sh=i.type==='password';i.type=sh?'text':'password';b.textContent=sh?'Hide':'Show';b.setAttribute('aria-label',sh?'Hide password':'Show password')}));
   const up=Q.querySelector('[data-usephoto]');if(up)up.onclick=()=>{MEM.pcheck='manual';S.photoCheck='manual';delete errs.photo;save();render(false)};
   const sw=Q.querySelector('[data-switchsp]');if(sw)sw.onclick=()=>{S.species=sw.dataset.switchsp;S.breed='';MEM.pcheck='ok';S.photoCheck='ok';delete errs.photo;save();step=STEPS.indexOf('breed');render();toast('Switched to '+S.species+'. Please pick the breed again.')};
   const bq=$('#bq');if(bq){bq.addEventListener('input',()=>{const q=bq.value.toLowerCase().trim();$('#blist').querySelectorAll('button').forEach(b=>b.hidden=q&&!b.dataset.v.toLowerCase().includes(q));$('#blist').querySelectorAll('.grp').forEach(g=>{let n=g.nextElementSibling,any=false;while(n&&!n.classList.contains('grp')){if(!n.hidden)any=true;n=n.nextElementSibling}g.hidden=!any})})}
@@ -360,7 +368,10 @@ function next(){const id=STEPS[step];errs=validate(id);if(Object.keys(errs).leng
   if(id==='review'){createID();return}step++;render();$('#wzPane').scrollTop=0}
 $('#wzNext').onclick=next;
 const goBack=()=>{if(step>0){step--;errs={};render();$('#wzPane').scrollTop=0}};
-$('#wzBack').onclick=goBack;{const bt=$('#wzBackTop');if(bt)bt.onclick=goBack}
+$('#wzBack').onclick=goBack;
+// Phone back button: one step back inside the form, or close the form, instead of leaving the site
+addEventListener('popstate',()=>{if(wiz.hidden)return;const sm=document.getElementById('siteMenu');if((sm&&!sm.hidden)||Date.now()-(window.__ipiMenuBusy||0)<800)return;
+  if(view==='steps'&&step>0){goBack();try{history.pushState({ipiWiz:1},'')}catch(e){}}else close()});{const bt=$('#wzBackTop');if(bt)bt.onclick=goBack}
 
 /* ================= RESULT ================= */
 let orderStep='', insStep='', order={prod:'kit',size:'M',pay:'online'}, ins={plan:'popular',ill:'',pre:''};
@@ -370,13 +381,15 @@ async function createID(){
   S.createdAt=S.createdAt||new Date().toISOString();
   S.src=srcSummary();
   S.pubAddr='locality';S.pubAllergy=S.pubVet;if(S.pubArea===false){S.pubAddr='hidden'}
-  const fd=new FormData();fd.append('data',JSON.stringify(S));
+  const keys=[...new Set([...Object.values(savedKeys()),S.petKey].filter(Boolean))];
+  const fd=new FormData();fd.append('data',JSON.stringify({...S,password:loggedOwner()?'':(MEM.pw||''),keys}));
   if(MEM.photo)fd.append('photo',dataURLtoBlob(MEM.photo),'photo.jpg');
   MEM.docs.forEach(d=>d.file&&fd.append('docs[]',d.file,d.name));
-  try{const j=await api('pet.php',fd);S.idNo=j.id_no;S.petKey=j.pet_key||'';S.saved=true;finish()}
+  try{const j=await api('pet.php',fd);S.idNo=j.id_no;S.petKey=j.pet_key||'';S.saved=true;S.until=j.active_until||'';S.acct=j.account||'';rememberKey(j.id_no,j.pet_key);MEM.pw='';MEM.pwMode='';if(j.logged_in)await refreshMe();finish()}
   catch(e){
     if(e.offline||e.code==='not_installed'){S.idNo=idNumber(S);S.saved=false;finish();toast('We couldn\'t reach our server, so this ID is only on this device. Please try again in a few minutes.');}
-    else if(e.fields){errs=e.fields;const where={species:'name',name:'name',breed:'breed',gender:'basics',photo:'photo',oName:'owner',oMobile:'owner',oEmail:'owner',oPin:'owner',cTerms:'review'};const f=Object.keys(e.fields)[0];step=STEPS.indexOf(where[f]||'review');render();toast(e.error)}
+    else if(e.fields){errs=e.fields;if(e.fields.password&&(e.code==='login_required'||/already has an account|Wrong password/i.test(e.fields.password))){MEM.pwMode='login';if(e.status===422)MEM.pw=''}
+      const where={species:'name',name:'name',breed:'breed',gender:'basics',photo:'photo',oName:'owner',oMobile:'owner',oEmail:'owner',oPin:'owner',password:'owner',cTerms:'review'};const f=Object.keys(e.fields)[0];step=STEPS.indexOf(where[f]||'review');render();toast(e.error)}
     else{toast(e.error||'Something went wrong. Please try again.')}
   }finally{busy=false;const b=$('#wzNext');if(b)b.disabled=false}}
 function finish(){save();view='result';render();confetti()}
@@ -421,7 +434,8 @@ function kitInfoHTML(nm){return `<ul class="kit-list">
    <li><i>🏷️</i><span><b>2 hanging QR ID tags</b>Steel, engraved with ${nm}'s name and ID. One spare.</span></li>
    <li><i>✨</i><span><b>1 premium reflective collar</b>Shines in headlights on night walks.</span></li>
    <li><i>🪪</i><span><b>1 plastic ID card for your wallet</b>Carry ${nm}'s ID everywhere. Anyone can scan its QR to see ${nm}'s profile and call you. Vaccination records open only for you.</span></li>
-   <li><i>💧</i><span><b>1 one-press travel water bottle</b>Press the button and water fills the built-in cup, so ${nm} can drink anywhere. One hand, no mess.</span></li></ul>`}
+   <li><i>💧</i><span><b>1 one-press travel water bottle</b>Press the button and water fills the built-in cup, so ${nm} can drink anywhere. One hand, no mess.</span></li>
+   <li><i>📅</i><span><b>12 months of your account included</b>${nm}'s QR profile, records and reminders stay on for another year (worth ₹299).</span></li></ul>`}
 function renderResult(){
   wiz.dataset.step='result';{const bt=$('#wzBackTop');if(bt)bt.hidden=true}
   $('#wzSide').hidden=true;$('#wzFoot').hidden=true;$('#wzBody').style.gridTemplateColumns='1fr';$('#wzBody').style.gridTemplateRows='1fr';
@@ -434,7 +448,7 @@ function renderResult(){
    <div class="res-hero">
      <div><span class="eyebrow" style="color:var(--green)">✓ ID created</span><h2 style="margin-top:10px">Congratulations! ${nm}'s ID is ready.</h2><p class="lede" style="margin-top:12px">${nm} now has a unique ID number, a scan-to-call QR profile and a health record. ${ins1?'Your quote request is just below.':'Now put it on the collar.'}</p>
        <div class="idnum" id="idSlot">${esc(S.idNo)}</div>
-       ${S.saved?`<div class="saved"><span class="ok-tag">✓ Saved to your account</span> · <a href="${profileURL(S.idNo)}" target="_blank" rel="noopener">Open QR profile</a> · <a href="/account/">My account</a></div>`:`<div class="saved">Not saved to an account yet. Check your connection and make the ID again.</div>`}
+       ${S.saved?`<div class="saved"><span class="ok-tag">✓ Saved to your account</span>${S.until?` · Free until ${fmt(S.until)}, then ₹299 for 12 months`:''} · <a href="${profileURL(S.idNo)}" target="_blank" rel="noopener">Open QR profile</a> · <a href="/account/">My account</a></div>${S.acct==='claim_failed'?`<p class="hint">This mobile has IDs made on another phone, so we couldn't set your password here. Write to support@indiapetinsurance.com and we'll set up your account.</p>`:''}`:`<div class="saved">Not saved to an account yet. Check your connection and make the ID again.</div>`}
        <div class="acts">${ins1?`<button class="btn btn-blue" type="button" data-jump="insure">Protect ${nm} now ↓</button>`:''}<button class="btn btn-saffron kit-cta" type="button" data-jump="order">Order ${nm}'s safety kit · ₹${KIT_PRICE.toLocaleString('en-IN')}</button></div>
        <div class="dlrow"><button class="dl-link" type="button" id="dlBtn">⬇ Download digital card (PNG)</button></div>
        <p class="hint" id="dlNote" style="margin-top:6px"></p>
@@ -445,8 +459,8 @@ function renderResult(){
    <div class="blk"><div class="blk-h"><div><span class="eyebrow">Reminders</span><h3>We'll remember ${nm}'s dates</h3></div><span class="hint">Suggested schedule. Your vet can change it.</span></div><div class="rem">${reminders()}</div></div>
    <div class="blk"><div class="blk-h"><div><span class="eyebrow">More for ${nm}</span><h3>Things owners add next</h3></div></div><div class="upsell">
      ${S.neutered==='no'?`<div class="up"><b>Spay / neuter at a partner clinic</b><span>Members get a discount at participating clinics after a 30-day wait.</span><button class="btn btn-ghost btn-sm" type="button" data-toast="We'll WhatsApp you partner clinic options near you.">Show me clinics</button></div>`:''}
-     <div class="up"><b>WhatsApp vet help</b><span>Photos, videos and voice notes to a vet. Included in both insurance plans.</span><button class="btn btn-ghost btn-sm" type="button" data-jump="insure">See plans</button></div>
-     <div class="up"><b>GPS tracker</b><span>4G live location. Included in the Complete plan.</span><button class="btn btn-ghost btn-sm" type="button" data-jump="insure">Add GPS</button></div>
+     <div class="up"><b>Insurance for vet bills</b><span>Plans from ₹1,999 a year with Bajaj General. Pick the covers you want.</span><button class="btn btn-ghost btn-sm" type="button" data-jump="insure">See plans</button></div>
+     <div class="up"><b>Safety kit</b><span>QR tags, reflective collar, wallet ID card and travel bottle. Includes 12 months of your account.</span><button class="btn btn-ghost btn-sm" type="button" data-jump="order">Order the kit</button></div>
      <div class="up"><b>Another dog or cat?</b><span>Every family member gets their own ID.</span><button class="btn btn-ghost btn-sm" type="button" id="addAnother">Make another ID</button></div>
    </div></div>
   </div>`;
@@ -666,5 +680,5 @@ hashOpen();addEventListener('hashchange',hashOpen);
 // Older browsers without container query units: size ID cards from their width
 if(!(window.CSS&&CSS.supports&&CSS.supports('width','1cqw'))&&window.ResizeObserver){const ro=new ResizeObserver(es=>es.forEach(en=>en.target.style.setProperty('--cq',(en.contentRect.width/100)+'px')));const watch=()=>$$('.idc-wrap').forEach(w=>{if(!w.__ro){w.__ro=1;ro.observe(w)}});watch();new MutationObserver(watch).observe(document.body,{childList:true,subtree:true})}
 // shared with assets/ins.js (insurance plans)
-window.IPI={openWizard:(sp,goal)=>open(sp,goal),breeds:{INDIAN_DOGS,WORLD_DOGS,CATS,POP}};
+window.IPI={openWizard:(sp,goal)=>open(sp,goal),closeWizard:()=>{if(!wiz.hidden)close()},wizardOpen:()=>!wiz.hidden,me:()=>ME,breeds:{INDIAN_DOGS,WORLD_DOGS,CATS,POP}};
 })();

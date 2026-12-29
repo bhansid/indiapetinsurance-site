@@ -59,7 +59,7 @@ function db(): PDO {
         $pdo->exec("SET time_zone = '+05:30'");
     }
     // One-time upgrades after a deploy (marker file lives next to the uploads, outside the web root)
-    $marker = upload_dir() . '/.schema-v6';
+    $marker = upload_dir() . '/.schema-v7';
     if (!is_file($marker)) {
         require_once __DIR__ . '/schema.php';
         run_migrations($pdo);
@@ -69,6 +69,12 @@ function db(): PDO {
     return $pdo;
 }
 
+/** Content-Security-Policy for public pages (same value as in .htaccess for the static .html pages). */
+const IPI_CSP = "default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://checkout.razorpay.com https://*.razorpay.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://*.razorpay.com https://cdn.jsdelivr.net https://storage.googleapis.com https://tfhub.dev https://www.kaggle.com; frame-src https://*.razorpay.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self' https://*.razorpay.com; frame-ancestors 'self'; upgrade-insecure-requests";
+function send_csp(bool $inlineScripts = false): void {
+    if (headers_sent()) return;
+    header('Content-Security-Policy: ' . ($inlineScripts ? str_replace("script-src 'self'", "script-src 'self' 'unsafe-inline'", IPI_CSP) : IPI_CSP));
+}
 function now(): string { return date('Y-m-d H:i:s'); }
 function is_https(): bool { return (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https'); }
 function client_ip(): string { return substr((string)($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0'), 0, 45); }
@@ -155,12 +161,70 @@ function pet_for_request(string $idNo): ?array {
     if ($key !== '' && !empty($p['owner_key_hash']) && hash_equals((string)$p['owner_key_hash'], hash('sha256', $key))) return $p;
     return null;
 }
+/* ---------- Membership: every ID is free for 3 months, then ₹299 for 12 months (the safety kit includes 12 months) ---------- */
+const FREE_MONTHS = 3;
+const PLAN_PRICE = 299;            // ₹ for 12 months
+const PLAN_PRODUCT = 'plan:12m';   // orders.product for a renewal
+const MIN_PASSWORD = 8;
+/** Date (Y-m-d H:i:s) until which this ID's QR profile and records work. */
+function pet_until(array $p): string {
+    if (!empty($p['active_until'])) return (string)$p['active_until'];
+    return date('Y-m-d H:i:s', strtotime((string)$p['created_at'] . ' +' . FREE_MONTHS . ' months'));
+}
+function pet_active(array $p): bool { return ($p['status'] ?? 'active') === 'active' && strtotime(pet_until($p)) >= time(); }
+/** Adds months to an ID, counted from today or from its current end date, whichever is later. Returns the new end date. */
+function extend_pet(int $petId, int $months, string $why): string {
+    $st = db()->prepare('SELECT * FROM pets WHERE id = ?'); $st->execute([$petId]);
+    $p = $st->fetch();
+    if (!$p) throw new RuntimeException('ID not found');
+    $from = max(time(), strtotime(pet_until($p)));
+    $until = date('Y-m-d 23:59:59', strtotime('+' . $months . ' months', $from));
+    db()->prepare('UPDATE pets SET active_until = ?, updated_at = ? WHERE id = ?')->execute([$until, now(), $petId]);
+    log_activity((int)$p['owner_id'], 'plan_extended', $p['id_no'] . ' +' . $months . 'm → ' . $until . ' (' . $why . ')');
+    return $until;
+}
+/** The safety kit includes 12 months. Given once per order (when paid online, or when a COD order is delivered). */
+function grant_kit_plan(int $orderId): void {
+    $st = db()->prepare("UPDATE orders SET plan_granted = 1 WHERE id = ? AND plan_granted = 0 AND product LIKE 'kit:%'");
+    $st->execute([$orderId]);
+    if ($st->rowCount() !== 1) return;
+    $o = db()->prepare('SELECT pet_id, order_no FROM orders WHERE id = ?'); $o->execute([$orderId]); $o = $o->fetch();
+    if ($o) extend_pet((int)$o['pet_id'], 12, 'safety kit ' . $o['order_no']);
+}
+/** Plain-text email through the host's mail server (Hostinger). From: mail_from in config, else no-reply@<site>. */
+function send_mail(string $to, string $subject, string $text): bool {
+    if (!filter_var($to, FILTER_VALIDATE_EMAIL)) return false;
+    $host = parse_url(site_url(), PHP_URL_HOST) ?: 'indiapetinsurance.com';
+    $from = (string)cfg('mail_from', 'no-reply@' . preg_replace('/^www\./', '', $host));
+    $headers = "From: IndiaPetInsurance.com <$from>\r\nReply-To: support@indiapetinsurance.com\r\nContent-Type: text/plain; charset=UTF-8\r\nX-Mailer: IPI";
+    $subject = '=?UTF-8?B?' . base64_encode(str_replace(["\r", "\n"], '', $subject)) . '?=';
+    if (cfg('mail_log')) { @file_put_contents((string)cfg('mail_log'), date('c') . " To: $to\nSubject: $subject\n$text\n\n", FILE_APPEND); return true; }
+    return @mail($to, $subject, $text, $headers, '-f' . $from);
+}
+/** Starts a password reset: emails a one-hour link. Returns false if the account has no email. */
+function start_password_reset(array $u): bool {
+    if (empty($u['email'])) return false;
+    $token = bin2hex(random_bytes(32));
+    db()->prepare('UPDATE users SET reset_hash = ?, reset_expires = ? WHERE id = ?')->execute([hash('sha256', $token), date('Y-m-d H:i:s', time() + 3600), $u['id']]);
+    $link = site_url('account/?reset=' . $token);
+    log_activity((int)$u['id'], 'password_reset_requested');
+    return send_mail((string)$u['email'], 'Reset your IndiaPetInsurance.com password',
+        "Hi " . explode(' ', (string)$u['name'])[0] . ",\n\nTap this link to set a new password. It works once and expires in 1 hour:\n$link\n\nIf you didn't ask for this, ignore this email. Your password stays the same.\n\nIndiaPetInsurance.com");
+}
+function user_by_reset_token(string $token): ?array {
+    if (!preg_match('/^[a-f0-9]{64}$/', $token)) return null;
+    $st = db()->prepare('SELECT * FROM users WHERE reset_hash = ? AND reset_expires >= ? AND status = ?');
+    $st->execute([hash('sha256', $token), now(), 'active']);
+    return $st->fetch() ?: null;
+}
+function valid_password(string $pw): bool { return strlen($pw) >= MIN_PASSWORD && strlen($pw) <= 200; }
+
 function clean_mobile($m): string { $m = preg_replace('/\D/', '', (string)$m); if (strlen($m) === 12 && substr($m, 0, 2) === '91') $m = substr($m, 2); return $m; }
 function valid_mobile(string $m): bool { return (bool)preg_match('/^[6-9]\d{9}$/', $m); }
 
 /* ---------- Rate limiting (per IP + key) ---------- */
-function rate_limited(string $key, int $max, int $windowSec): bool {
-    $k = $key . ':' . client_ip();
+function rate_limited(string $key, int $max, int $windowSec, bool $perIp = true): bool {
+    $k = $perIp ? $key . ':' . client_ip() : substr($key, 0, 120);
     $since = date('Y-m-d H:i:s', time() - $windowSec);
     $pdo = db();
     $pdo->prepare('DELETE FROM rate_limits WHERE created_at < ?')->execute([date('Y-m-d H:i:s', time() - 86400)]);
@@ -239,6 +303,7 @@ function send_file(string $relPath, string $mime, string $downloadName, bool $in
     header('Content-Type: ' . $mime);
     header('Content-Length: ' . filesize($full));
     header('X-Content-Type-Options: nosniff');
+    header("Content-Security-Policy: sandbox; default-src 'none'; img-src 'self'; style-src 'unsafe-inline'");   // uploaded files never run scripts
     header('Cache-Control: private, max-age=3600');
     header('Content-Disposition: ' . ($inline ? 'inline' : 'attachment') . '; filename="' . str_replace('"', '', $downloadName) . '"');
     readfile($full);

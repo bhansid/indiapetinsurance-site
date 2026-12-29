@@ -22,6 +22,8 @@ $o = $st->fetch();
 if (!$o || !pet_for_request((string)$o['id_no'])) fail('Order not found.', 404);
 if ($o['payment_status'] === 'paid') fail('This order is already paid.', 409, ['code' => 'already_paid', 'order_no' => $o['order_no']]);
 if ($o['payment_method'] !== 'online') fail('This order is set to cash on delivery.', 400);
+$isPlan = $o['product'] === PLAN_PRODUCT;
+$what = $isPlan ? '12 months for ' . $o['pet'] . ' (ID ' . $o['id_no'] . ')' : 'Safety kit for ' . $o['pet'] . ' (collar ' . substr((string)$o['product'], 4) . ')';
 
 $amount = (int)$o['amount_paise'];
 if ($amount < RZP_MIN_PAISE) fail('Amount must be at least ₹1.', 400);
@@ -37,7 +39,7 @@ if ($rzpOrderId === '') {
         'amount' => $amount,
         'currency' => $currency,
         'receipt' => $o['order_no'],
-        'notes' => ['order_no' => $o['order_no'], 'id_no' => $o['id_no'], 'pet' => $o['pet'], 'item' => 'Safety kit ' . substr((string)$o['product'], 4)],
+        'notes' => ['order_no' => $o['order_no'], 'id_no' => $o['id_no'], 'pet' => $o['pet'], 'item' => $isPlan ? 'Renewal 12 months' : 'Safety kit ' . substr((string)$o['product'], 4)],
     ]);
     if ($status === 401) { error_log('razorpay create order: authentication failed'); fail('Payment gateway authentication failed. Please choose cash on delivery or try later.', 401, ['code' => 'gateway_auth']); }
     if ($status < 200 || $status >= 300 || empty($res['id'])) {
@@ -58,7 +60,7 @@ json_out([
     'test_mode' => rzp_test_mode(),
     'order_no' => $o['order_no'],
     'name' => 'IndiaPetInsurance.com',
-    'description' => 'Safety kit for ' . $o['pet'] . ' (collar ' . substr((string)$o['product'], 4) . ')',
+    'description' => $what,
     'callback_url' => site_url('api/payment-callback'),   // used only in redirect mode (in-app browsers)
     'prefill' => ['name' => $o['ship_name'], 'contact' => '+91' . $o['ship_mobile'], 'email' => (string)($o['owner_email'] ?? '')],
 ]);

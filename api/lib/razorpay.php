@@ -100,6 +100,16 @@ function mark_order_paid(string $rzpOrderId, string $rzpPaymentId, string $via):
     $pdo->prepare("UPDATE orders SET payment_status = 'paid', rzp_payment_id = ?, paid_at = ?, status = CASE WHEN status = 'pending_payment' THEN 'new' ELSE status END, updated_at = ? WHERE id = ? AND payment_status <> 'paid'")
         ->execute([$rzpPaymentId, now(), now(), $o['id']]);
     $rupees = number_format(((int)$o['amount_paise']) / 100);
+    if ($o['product'] === PLAN_PRODUCT) {
+        // 12-month renewal: nothing to ship
+        $pdo->prepare("UPDATE orders SET status = 'delivered', updated_at = ? WHERE id = ?")->execute([now(), $o['id']]);
+        $until = extend_pet((int)$o['pet_id'], 12, 'renewal ' . $o['order_no']);
+        notify('plan_paid', 'Renewal paid ₹' . $rupees . ': ' . $o['pet'] . ' (' . $o['order_no'] . ')', 'Active until ' . date('j M Y', strtotime($until)) . ' · ' . $rzpPaymentId . ' (' . $via . ')', 'orders', (int)$o['id']);
+        log_activity((int)$o['owner_id'], 'plan_paid', $o['order_no'] . ' ' . $rzpPaymentId . ' via ' . $via);
+        $o['payment_status'] = 'paid';
+        return $o;
+    }
+    grant_kit_plan((int)$o['id']);
     notify('order_paid', 'Paid online ₹' . $rupees . ': kit order ' . $o['order_no'] . ' for ' . $o['pet'], 'Collar ' . substr((string)$o['product'], 4) . ' · ' . $o['ship_name'] . ' · +91 ' . $o['ship_mobile'] . ' · ' . $o['ship_address'] . ', ' . $o['ship_city'] . ' ' . $o['ship_pin'] . ' · ' . $rzpPaymentId . ' (' . $via . ')', 'orders', (int)$o['id']);
     log_activity((int)$o['owner_id'], 'order_paid', $o['order_no'] . ' ' . $rzpPaymentId . ' via ' . $via);
     $o['payment_status'] = 'paid';

@@ -145,6 +145,11 @@ function migrations(): array {
         'ALTER TABLE quotes ADD COLUMN covers TEXT NULL',
         'ALTER TABLE quotes ADD COLUMN price INT NULL',
         'ALTER TABLE quotes ADD COLUMN premium INT NULL',
+        // Accounts and membership: 3 months free, then ₹299 / 12 months; the kit includes 12 months
+        'ALTER TABLE pets ADD COLUMN active_until DATETIME NULL',
+        'ALTER TABLE orders ADD COLUMN plan_granted TINYINT NOT NULL DEFAULT 0',
+        'ALTER TABLE users ADD COLUMN reset_hash VARCHAR(64) NULL',
+        'ALTER TABLE users ADD COLUMN reset_expires DATETIME NULL',
     ];
 }
 function run_migrations(PDO $pdo): void {

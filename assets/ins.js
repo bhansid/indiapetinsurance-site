@@ -73,7 +73,7 @@ function mount(el,o){
      <button class="btn btn-saffron ib-cta" type="button" data-cta ${q.price?'':'disabled'}>${esc(o.ctaLabel?o.ctaLabel(nm):`Protect ${nm} now`)}</button>
      <p class="ib-fine">Policy by Bajaj General Insurance Ltd. Price includes the insurer's premium with 18% GST and our service fee.</p></div>`}
   function presets(){const pick=availablePick(st.p,st.pick),id=planFor(pick);return `<div class="ib-presets" role="group" aria-label="Start from a plan">${Object.entries(PLANS).map(([k,pl])=>{const q=R&&eligible(st.p)?quote(st.p,availablePick(st.p,pl.pick)):null;return `<button type="button" data-preset="${k}" aria-pressed="${id===k}"><b>${pl.name}</b><span>${q&&q.price?inr(q.price):''}</span></button>`}).join('')}</div>`}
-  function draw(){el.innerHTML=`<div class="ib"><div class="ib-main">${petForm()}${presets()}<div class="ib-rows">${rows()}</div></div><aside class="ib-side">${summary()}</aside></div>`;bind()}
+  function draw(){el.innerHTML=`<div class="ib"><div class="ib-main">${petForm()}${presets()}<div class="ib-rows">${rows()}</div></div><div class="ib-side">${summary()}</div></div>`;bind()}
   function refresh(){el.querySelector('.ib-side').innerHTML=summary();const pr=el.querySelector('.ib-presets');pr.outerHTML=presets();bindSide();bindPresets()}
   function bindPresets(){el.querySelectorAll('[data-preset]').forEach(b=>b.onclick=()=>{st.pick=Object.assign({},PLANS[b.dataset.preset].pick);draw();o.onChange&&o.onChange(st)})}
   function bindSide(){const c=el.querySelector('[data-cta]');if(c)c.onclick=()=>{const pick=availablePick(st.p,st.pick),q=quote(st.p,pick);o.onCta&&o.onCta({pet:st.p,pick,plan:planFor(pick),price:q.price})}}

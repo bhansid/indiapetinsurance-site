@@ -7,6 +7,7 @@
  */
 declare(strict_types=1);
 require dirname(__DIR__) . '/api/lib/bootstrap.php';
+send_csp(true);
 require_once dirname(__DIR__) . '/api/lib/insurance.php';
 require dirname(__DIR__) . '/api/lib/razorpay.php';
 header('X-Robots-Tag: noindex, nofollow');
@@ -43,7 +44,7 @@ function pay_pill(array $r): string {
 function mask_secret(string $v): string { return $v === '' ? '' : str_repeat('•', 8) . substr($v, -4); }
 const QUOTE_STATUS = ['new', 'contacted', 'quoted', 'converted', 'closed'];
 const PRODUCTS = ['card' => 'PVC card', 'tag' => 'Steel tag', 'combo' => 'Card + tag'];
-function product_label(string $p): string { if (strpos($p, 'kit:') === 0) return 'Safety kit · collar ' . substr($p, 4) . ' · ₹1,000 COD'; return PRODUCTS[$p] ?? $p; }
+function product_label(string $p): string { if ($p === PLAN_PRODUCT) return '12-month renewal · ₹' . PLAN_PRICE; if (strpos($p, 'kit:') === 0) return 'Safety kit · collar ' . substr($p, 4) . ' · ₹1,000'; return PRODUCTS[$p] ?? $p; }
 function pet_source(string $json): string { $d = json_decode($json, true) ?: []; return (string)($d['src'] ?? ''); }
 
 /* ---------------- Login / logout ---------------- */
@@ -116,7 +117,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 if (!can('status')) throw new RuntimeException('Not allowed');
                 $s = in_array($_POST['status'] ?? '', ORDER_STATUS, true) ? $_POST['status'] : 'new';
                 q('UPDATE orders SET status = ?, notes = ?, updated_at = ? WHERE id = ?', [$s, mb_substr((string)($_POST['notes'] ?? ''), 0, 2000), now(), $id]);
-                log_activity((int)$me['id'], 'order_status', "#$id → $s"); flash('Order updated.'); break;
+                log_activity((int)$me['id'], 'order_status', "#$id → $s");
+                if ($s === 'delivered') grant_kit_plan($id);   // cash-on-delivery kits: the 12 months start once delivered
+                flash('Order updated.'); break;
             case 'quote_status':
                 if (!can('status')) throw new RuntimeException('Not allowed');
                 $s = in_array($_POST['status'] ?? '', QUOTE_STATUS, true) ? $_POST['status'] : 'new';
@@ -127,6 +130,11 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 $s = in_array($_POST['status'] ?? '', ['active', 'flagged', 'disabled'], true) ? $_POST['status'] : 'active';
                 q('UPDATE pets SET status = ?, updated_at = ? WHERE id = ?', [$s, now(), $id]);
                 log_activity((int)$me['id'], 'pet_status', "#$id → $s"); flash('ID status updated.'); break;
+            case 'pet_extend':
+                if (!can('edit')) throw new RuntimeException('Not allowed');
+                $m = in_array((int)($_POST['months'] ?? 0), [1, 3, 12], true) ? (int)$_POST['months'] : 12;
+                $nu = extend_pet($id, $m, 'admin #' . $me['id']);
+                flash('Extended. Active until ' . date('j M Y', strtotime($nu)) . '.'); break;
             case 'pet_delete':
                 if ($me['role'] !== 'superadmin') throw new RuntimeException('Only the superadmin can delete IDs.');
                 if (($_POST['confirm'] ?? '') !== 'DELETE') throw new RuntimeException('Type DELETE to confirm.');
@@ -331,8 +339,8 @@ case 'pets':
     ?>
     <div class="head"><div><h1>Dog &amp; cat IDs</h1><p class="muted"><?= $total ?> found</p></div><?php if (can('export')): ?><a class="btn ghost" href="/admin/?p=export&t=pets">Export CSV</a><?php endif; ?></div>
     <form class="filters" method="get"><input type="hidden" name="p" value="pets"><input name="q" value="<?= e($qq) ?>" placeholder="Search name, ID, mobile, breed, city"><select name="sp"><option value="">Dogs and cats</option><option value="dog" <?= $sp === 'dog' ? 'selected' : '' ?>>Dogs</option><option value="cat" <?= $sp === 'cat' ? 'selected' : '' ?>>Cats</option></select><select name="st"><option value="">Any status</option><?php foreach (['active', 'flagged', 'disabled'] as $s): ?><option <?= $stt === $s ? 'selected' : '' ?>><?= $s ?></option><?php endforeach; ?></select><button class="btn">Search</button></form>
-    <div class="card"><div class="tbl-wrap"><table><tr><th>ID number</th><th>Name</th><th>Breed</th><th>Owner</th><th>Mobile</th><th>City</th><th>Came from</th><th>Scans</th><th>Status</th><th>Created</th></tr>
-    <?php foreach ($rows as $p): ?><tr><td class="mono nowrap"><a href="/admin/?p=pet&id=<?= (int)$p['id'] ?>"><?= e($p['id_no']) ?></a></td><td><b><?= e($p['name']) ?></b> <span class="muted small"><?= $p['species'] ?></span></td><td><?= e($p['breed']) ?></td><td><?= e($p['owner']) ?></td><td class="nowrap"><?= e($p['mobile']) ?></td><td><?= e($p['city']) ?></td><td class="small"><?= e(pet_source($p['data'])) ?: '<span class="muted">—</span>' ?></td><td><?= (int)$p['scan_count'] ?></td><td><?= pill($p['status']) ?></td><td class="nowrap"><?= fmt_dt($p['created_at']) ?></td></tr><?php endforeach; ?>
+    <div class="card"><div class="tbl-wrap"><table><tr><th>ID number</th><th>Name</th><th>Breed</th><th>Owner</th><th>Mobile</th><th>City</th><th>Came from</th><th>Scans</th><th>Status</th><th>Plan until</th><th>Created</th></tr>
+    <?php foreach ($rows as $p): ?><tr><td class="mono nowrap"><a href="/admin/?p=pet&id=<?= (int)$p['id'] ?>"><?= e($p['id_no']) ?></a></td><td><b><?= e($p['name']) ?></b> <span class="muted small"><?= $p['species'] ?></span></td><td><?= e($p['breed']) ?></td><td><?= e($p['owner']) ?></td><td class="nowrap"><?= e($p['mobile']) ?></td><td><?= e($p['city']) ?></td><td class="small"><?= e(pet_source($p['data'])) ?: '<span class="muted">—</span>' ?></td><td><?= (int)$p['scan_count'] ?></td><td><?= pill($p['status']) ?></td><td class="nowrap"><?= pet_active($p) ? '' : '<span class="pill bad">Expired</span> ' ?><?= date('j M Y', strtotime(pet_until($p))) ?></td><td class="nowrap"><?= fmt_dt($p['created_at']) ?></td></tr><?php endforeach; ?>
     <?php if (!$rows): ?><tr><td colspan="10" class="muted">No IDs yet.</td></tr><?php endif; ?></table></div>
     <?php pager($total, $per, $pg, 'p=pets&q=' . urlencode($qq) . '&sp=' . urlencode((string)$sp) . '&st=' . urlencode((string)$stt)); ?></div>
     <?php break;
@@ -350,7 +358,9 @@ case 'pet':
       <div class="inline"><a class="btn ghost" href="/p/<?= e($p['id_no']) ?>" target="_blank" rel="noopener">Public profile ↗</a>
       <?php if (can('edit')): ?><form method="post" class="inline"><?= csrf_field() ?><input type="hidden" name="a" value="pet_status"><input type="hidden" name="id" value="<?= $pid ?>"><input type="hidden" name="back" value="p=pet&id=<?= $pid ?>"><select name="status"><?php foreach (['active', 'flagged', 'disabled'] as $s): ?><option <?= $p['status'] === $s ? 'selected' : '' ?>><?= $s ?></option><?php endforeach; ?></select><button class="btn sm">Save</button></form><?php endif; ?></div></div>
     <div class="split">
-      <div class="card"><h2>Dog / cat</h2><dl class="kv">
+      <div class="card"><h2>Plan</h2><?php $pu = pet_until($p); ?><p><?= pet_active($p) ? '<span class="pill ok">Active</span>' : '<span class="pill bad">Expired</span>' ?> until <b><?= date('j M Y', strtotime($pu)) ?></b> <span class="muted small">(<?= FREE_MONTHS ?> months free, then ₹<?= PLAN_PRICE ?>/12 months; the kit includes 12 months)</span></p>
+        <?php if (can('edit')): ?><form method="post" class="inline"><?= csrf_field() ?><input type="hidden" name="a" value="pet_extend"><input type="hidden" name="id" value="<?= $pid ?>"><input type="hidden" name="back" value="p=pet&id=<?= $pid ?>"><select name="months"><option value="1">+1 month</option><option value="3">+3 months</option><option value="12" selected>+12 months</option></select><button class="btn ghost sm">Extend for free</button></form><?php endif; ?>
+      <h2 style="margin-top:14px">Dog / cat</h2><dl class="kv">
         <dt>Sex</dt><dd><?= $p['gender'] === 'f' ? 'Female' : 'Male' ?> · neutered: <?= $yn('neutered') ?></dd>
         <dt>Age</dt><dd><?= !empty($d['dob']) ? 'Born ' . e($d['dob']) : e(trim(($d['ageY'] ?? '') . ' yr ' . ($d['ageM'] ?? '') . ' mo')) ?></dd>
         <dt>Weight</dt><dd><?= !empty($d['weight']) ? e($d['weight']) . ' kg' : '<span class="muted">—</span>' ?></dd><dt>Colour</dt><dd><?= $v('colour') ?></dd><dt>Marks</dt><dd><?= $v('marks') ?></dd>
