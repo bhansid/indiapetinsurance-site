@@ -21,14 +21,15 @@ if (!$done && ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     $aName = $in('a_name'); $aEmail = strtolower($in('a_email')); $aMobile = clean_mobile($in('a_mobile')); $aPass = (string)($_POST['a_pass'] ?? '');
     try {
         if (!$name || !$user) throw new RuntimeException('Enter the database name and user.');
-        if (!$aName || !filter_var($aEmail, FILTER_VALIDATE_EMAIL)) throw new RuntimeException('Enter your name and a valid email.');
-        if ($aMobile && !valid_mobile($aMobile)) throw new RuntimeException('Mobile must be a 10-digit Indian number.');
-        if (strlen($aPass) < 10) throw new RuntimeException('Use a superadmin password of at least 10 characters.');
         $pdo = new PDO("mysql:host=$host;dbname=$name;charset=utf8mb4", $user, $pass, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
         run_schema($pdo, 'mysql');
         run_migrations($pdo);
+        // A restored backup already has the superadmin; then the superadmin fields can stay empty.
         $cnt = (int)$pdo->query("SELECT COUNT(*) FROM users WHERE role = 'superadmin'")->fetchColumn();
         if ($cnt === 0) {
+            if (!$aName || !filter_var($aEmail, FILTER_VALIDATE_EMAIL)) throw new RuntimeException('Enter your name and a valid email.');
+            if ($aMobile && !valid_mobile($aMobile)) throw new RuntimeException('Mobile must be a 10-digit Indian number.');
+            if (strlen($aPass) < 10) throw new RuntimeException('Use a superadmin password of at least 10 characters.');
             $pdo->prepare('INSERT INTO users (role, name, email, mobile, password_hash, status, mobile_verified, created_at) VALUES (?,?,?,?,?,?,?,?)')
                 ->execute(['superadmin', $aName, $aEmail, $aMobile ?: null, password_hash($aPass, PASSWORD_DEFAULT), 'active', 0, now()]);
         }
@@ -70,8 +71,8 @@ if (!$done && ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
       <div class="g2"><label>Host<input name="db_host" value="<?= e($_POST['db_host'] ?? 'localhost') ?>"></label><label>Database name<input name="db_name" required value="<?= e($_POST['db_name'] ?? '') ?>" placeholder="u123456789_ipi"></label></div>
       <div class="g2"><label>Database user<input name="db_user" required value="<?= e($_POST['db_user'] ?? '') ?>"></label><label>Database password<input type="password" name="db_pass"></label></div>
       <label>Website address<input name="app_url" value="<?= e($_POST['app_url'] ?? site_url()) ?>"></label>
-      <h3>Superadmin (you)</h3>
-      <div class="g2"><label>Your name<input name="a_name" required value="<?= e($_POST['a_name'] ?? '') ?>"></label><label>Email (login)<input type="email" name="a_email" required value="<?= e($_POST['a_email'] ?? '') ?>"></label></div>
+      <h3>Superadmin (you)</h3><p class="muted small">Leave these empty if you imported a backup that already has your admin login.</p>
+      <div class="g2"><label>Your name<input name="a_name" value="<?= e($_POST['a_name'] ?? '') ?>"></label><label>Email (login)<input type="email" name="a_email" value="<?= e($_POST['a_email'] ?? '') ?>"></label></div>
       <div class="g2"><label>Mobile (optional)<input name="a_mobile" inputmode="numeric" maxlength="10" value="<?= e($_POST['a_mobile'] ?? '') ?>"></label><label>Password (10+ characters)<input type="password" name="a_pass" required minlength="10"></label></div>
       <button class="btn" type="submit">Create database tables and superadmin</button>
     </form>
