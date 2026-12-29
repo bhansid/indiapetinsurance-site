@@ -11,6 +11,10 @@ DirectoryIndex index.html index.php
 <IfModule mod_rewrite.c>
   RewriteEngine On
 
+  # One address: www.indiapetinsurance.com -> indiapetinsurance.com (keeps logins and search ranking on one site)
+  RewriteCond %{HTTP_HOST} ^www\.indiapetinsurance\.com$ [NC]
+  RewriteRule ^ https://indiapetinsurance.com%{REQUEST_URI} [L,R=301]
+
   # Force HTTPS
   RewriteCond %{HTTPS} off
   RewriteCond %{HTTP:X-Forwarded-Proto} !https
