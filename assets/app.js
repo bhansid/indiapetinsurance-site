@@ -9,7 +9,16 @@ const PAW='<svg viewBox="0 0 24 24" fill="currentColor"><ellipse cx="12" cy="16"
 const INDIAN_DOGS=['Indie (Indian Pariah)','Indian Spitz','Rajapalayam','Mudhol Hound','Chippiparai','Kombai','Kanni','Rampur Greyhound','Himalayan Sheepdog','Bakharwal','Gaddi Kutta','Bully Kutta','Gull Dong','Gull Terrier','Jonangi','Kaikadi','Pandikona','Ramanadhapuram Mandai','Mahratta Greyhound','Banjara Hound','Vikhan','Tangkhul Hui','Tibetan Mastiff'];
 const WORLD_DOGS=['Affenpinscher','Afghan Hound','Airedale Terrier','Akita','Alaskan Malamute','American Bulldog','American Bully','American Cocker Spaniel','American Eskimo Dog','American Pit Bull Terrier','American Staffordshire Terrier','Anatolian Shepherd','Australian Cattle Dog','Australian Shepherd','Australian Terrier','Basenji','Basset Hound','Beagle','Bearded Collie','Bedlington Terrier','Belgian Malinois','Belgian Tervuren','Bernese Mountain Dog','Bichon Frise','Black Russian Terrier','Bloodhound','Border Collie','Border Terrier','Borzoi','Boston Terrier','Bouvier des Flandres','Boxer','Briard','Brittany','Brussels Griffon','Bull Terrier','Bulldog (English)','Bullmastiff','Cairn Terrier','Cane Corso','Cardigan Welsh Corgi','Cavalier King Charles Spaniel','Chesapeake Bay Retriever','Chihuahua','Chinese Crested','Chow Chow','Clumber Spaniel','Cockapoo','Cocker Spaniel (English)','Collie (Rough)','Coton de Tulear','Dachshund','Dalmatian','Dandie Dinmont Terrier','Doberman Pinscher','Dogo Argentino','Dogue de Bordeaux','English Setter','English Springer Spaniel','Eurasier','Field Spaniel','Finnish Spitz','Flat-Coated Retriever','French Bulldog','German Pinscher','German Shepherd','German Shorthaired Pointer','German Spitz','German Wirehaired Pointer','Giant Schnauzer','Golden Retriever','Goldendoodle','Gordon Setter','Great Dane','Great Pyrenees','Greater Swiss Mountain Dog','Greyhound','Havanese','Ibizan Hound','Irish Setter','Irish Terrier','Irish Wolfhound','Italian Greyhound','Jack Russell Terrier','Japanese Chin','Japanese Spitz','Keeshond','Kerry Blue Terrier','Komondor','Kuvasz','Labradoodle','Labrador Retriever','Lakeland Terrier','Leonberger','Lhasa Apso','Maltese','Maltipoo','Manchester Terrier','Mastiff (English)','Miniature Pinscher','Miniature Schnauzer','Neapolitan Mastiff','Newfoundland','Norfolk Terrier','Norwegian Elkhound','Norwich Terrier','Old English Sheepdog','Papillon','Pekingese','Pembroke Welsh Corgi','Pharaoh Hound','Pointer','Pomeranian','Pomsky','Poodle (Miniature)','Poodle (Standard)','Poodle (Toy)','Portuguese Water Dog','Pug','Puggle','Puli','Rhodesian Ridgeback','Rottweiler','Saint Bernard','Saluki','Samoyed','Schipperke','Scottish Terrier','Shar Pei','Shetland Sheepdog','Shiba Inu','Shih Tzu','Siberian Husky','Silky Terrier','Skye Terrier','Smooth Fox Terrier','Soft Coated Wheaten Terrier','Staffordshire Bull Terrier','Standard Schnauzer','Sussex Spaniel','Tibetan Spaniel','Tibetan Terrier','Toy Fox Terrier','Vizsla','Weimaraner','Welsh Springer Spaniel','Welsh Terrier','West Highland White Terrier','Whippet','Wire Fox Terrier','Xoloitzcuintli','Yorkshire Terrier'];
 const CATS=['Indian Domestic (Indie)','Bombay','Persian','Himalayan','Siamese','Maine Coon','Bengal','British Shorthair','British Longhair','Ragdoll','Scottish Fold','Sphynx','Russian Blue','Abyssinian','American Shorthair','American Curl','Balinese','Birman','Burmese','Chartreux','Cornish Rex','Devon Rex','Egyptian Mau','Exotic Shorthair','Havana Brown','Japanese Bobtail','Korat','LaPerm','Manx','Munchkin','Nebelung','Norwegian Forest Cat','Ocicat','Oriental Shorthair','Savannah','Selkirk Rex','Siberian','Singapura','Snowshoe','Somali','Tonkinese','Toyger','Turkish Angora','Turkish Van'];
-const POP={dog:['Indie (Indian Pariah)','Labrador Retriever','Golden Retriever','German Shepherd','Beagle','Shih Tzu','Pug','Siberian Husky','Rottweiler','Pomeranian','Doberman Pinscher'],cat:['Indian Domestic (Indie)','Persian','Siamese','Bombay','Maine Coon','Bengal']};
+/* Other pets: ID card and QR profile only (no insurance or kit yet). Only species that are legal to keep in India. */
+const OTHER_PETS=[['Birds',['Budgie (Budgerigar)','Lovebird','Cockatiel','African Grey Parrot','Macaw','Cockatoo','Sun Conure','Finch','Fancy Pigeon']],['Small pets',['Rabbit','Guinea Pig','Hamster']],['Water pets and reptiles',['Red-eared Slider Turtle','Goldfish','Other fish']],['Farm and large animals',['Horse','Pony','Cow','Buffalo','Goat','Sheep']],['Something else',['Other']]];
+const otherGroup=b=>{const g=OTHER_PETS.find(([,a])=>a.includes(b));return g?g[0]:''};
+const COCO_FOR={'Birds':'bird',Horse:'horse',Pony:'horse',Cow:'cow',Buffalo:'cow',Sheep:'sheep',Goat:'sheep'};
+const isOther=d=>(d||S).species==='other';
+/** Plain word for the animal: dog, cat, bird, rabbit… or pet */
+function petWord(d){d=d||S;if(d.species==='dog'||d.species==='cat')return d.species;const b=d.breed||'',g=otherGroup(b);
+  if(g==='Birds')return 'bird';if(/Turtle/.test(b))return 'turtle';if(/fish/i.test(b))return 'fish';if(!b||b==='Other')return 'pet';return b.toLowerCase()}
+const KIND_LABEL=d=>d.species==='cat'?'Cat ID':d.species==='dog'?'Dog ID':'Pet ID';
+const POP={dog:['Indie (Indian Pariah)','Labrador Retriever','Golden Retriever','German Shepherd','Beagle','Shih Tzu','Pug','Siberian Husky','Rottweiler','Pomeranian','Doberman Pinscher'],cat:['Indian Domestic (Indie)','Persian','Siamese','Bombay','Maine Coon','Bengal'],other:['Budgie (Budgerigar)','Lovebird','Cockatiel','African Grey Parrot','Rabbit','Guinea Pig','Hamster','Red-eared Slider Turtle','Horse','Cow','Goat']};
 const STATES=['Andhra Pradesh','Arunachal Pradesh','Assam','Bihar','Chhattisgarh','Goa','Gujarat','Haryana','Himachal Pradesh','Jharkhand','Karnataka','Kerala','Madhya Pradesh','Maharashtra','Manipur','Meghalaya','Mizoram','Nagaland','Odisha','Punjab','Rajasthan','Sikkim','Tamil Nadu','Telangana','Tripura','Uttar Pradesh','Uttarakhand','West Bengal','Andaman and Nicobar Islands','Chandigarh','Dadra and Nagar Haveli and Daman and Diu','Delhi','Jammu and Kashmir','Ladakh','Lakshadweep','Puducherry'];
 const SC={'Jammu and Kashmir':'JK','Delhi':'DL','Maharashtra':'MH','Karnataka':'KA','Tamil Nadu':'TN','Telangana':'TS','Punjab':'PB','Haryana':'HR','Uttar Pradesh':'UP','West Bengal':'WB','Gujarat':'GJ','Rajasthan':'RJ','Kerala':'KL','Himachal Pradesh':'HP','Ladakh':'LA','Chandigarh':'CH'};
 const DOG_COL={'German Shepherd':['#B9773E','#DDA466','#5B3420','#3E2417'],'Labrador Retriever':['#EBC47E','#FAE4B6','#C99A4E','#C08A45'],'Rottweiler':['#3A2A22','#6B4E3D','#1E1410','#2A1C15'],'Doberman Pinscher':['#3A2A22','#6B4E3D','#1E1410','#2A1C15'],'Pug':['#E6CCA0','#F6E6CA','#BE9C6B','#3A2A20'],'Siberian Husky':['#B9C0CA','#F2F4F7','#7E8794','#5D6570'],'Shih Tzu':['#EADBC4','#FFF6EA','#C2A47C','#9C7A52'],'Beagle':['#D08A47','#F2C08A','#9E5E2C','#6E3A18'],'Indie (Indian Pariah)':['#D9954F','#F3C489','#A9642B','#7E431C'],'Pomeranian':['#F0A64E','#FFD49A','#C97A2C','#B5621C'],'Dalmatian':['#F2F2F0','#FFFFFF','#C9C9C4','#2A2A2A']};
@@ -56,6 +65,7 @@ ${leg(74,190,18,66,'var(--cat-fur)','var(--cat-chest)','a')}${leg(172,190,18,66,
 <g stroke="#1A1210" stroke-width="1.5" opacity=".45" stroke-linecap="round"><path d="M42 14 l26 -4 M42 19 l26 3 M4 16 l-26 -3 M4 21 l-26 3"/></g></g>`}
 // card portrait uses scoped colours so each card keeps its own look
 function portraitSVG(sp,breed,pfx){
+  if(sp==='other')return `<svg viewBox="0 0 100 100"><rect width="100" height="100" rx="18" fill="#E8EEFF"/><g transform="translate(22 20) scale(2.35)" fill="#2457F5" opacity=".9"><ellipse cx="12" cy="16" rx="5" ry="4.2"/><circle cx="5.5" cy="10" r="2.2"/><circle cx="9.5" cy="6" r="2.2"/><circle cx="14.5" cy="6" r="2.2"/><circle cx="18.5" cy="10" r="2.2"/></g></svg>`;
   const c=sp==='dog'?(DOG_COL[breed]||DOG_DEF):(CAT_COL[breed]||CAT_DEF);
   const vars=sp==='dog'?{'dog-fur':c[0],'dog-hi':c[1],'dog-shade':c[2],'dog-ear':c[3]}:{'cat-fur':c[0],'cat-hi':c[1],'cat-shade':c[2],'cat-stripe':c[3],'cat-chest':c[4]};
   const art=(sp==='dog'?dogArt(pfx):catArt(pfx)).replace(/var\(--([a-z-]+)\)/g,(m,k)=>vars[k]||m);
@@ -74,7 +84,7 @@ function qrFor(idNo){return realQR(profileURL(idNo))||qrMatrix(idNo||'x')}
 function qrSVG(idNo){const m=qrFor(idNo),n=m.length;let r='';m.forEach((row,y)=>row.forEach((v,x)=>{if(v)r+=`M${x} ${y}h1v1h-1z`}));return `<svg viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges" role="img" aria-label="QR code"><path d="${r}" fill="#0D1B3E"/></svg>`}
 
 /* ================= STATE ================= */
-const blank=()=>({species:'dog',name:'',breed:'',gender:'',neutered:'',dobMode:'age',dob:'',ageY:'',ageM:'',weight:'',colour:'',marks:'',
+const blank=()=>({species:'dog',name:'',breed:'',otherKind:'',gender:'',neutered:'',dobMode:'age',dob:'',ageY:'',ageM:'',weight:'',colour:'',marks:'',
   lic:'',licNo:'',licAuth:'',kci:'',kciNo:'',chip:'',chipNo:'',
   records:'',rabies:'',core:'',deworm:'',conditions:'',meds:'',
   clinicNone:false,clinic:'',clinicArea:'',doctor:'',doctorPh:'',cOwner:'',cOwnerPh:'',clinicPh:'',
@@ -110,16 +120,16 @@ function ageText(d){
   if(d.ageY||d.ageM){return `${d.ageY?d.ageY+' yr':''}${d.ageM?' '+d.ageM+' mo':''}`.trim()}return ''}
 function idNumber(d){const sc=SC[d.oState]||'IN';const yy=String(new Date().getFullYear()).slice(2);return `IPI-${sc}-${yy}-${String(hash((d.name||'x')+d.breed+d.oMobile+d.createdAt)%900000+100000)}`}
 function cardFront(d,o={}){
-  const nm=d.name||(d.species==='cat'?'Your cat':'Your dog');
+  const nm=d.name||('Your '+petWord(d));
   const photo=o.photo?`<img src="${o.photo}" alt="">`:portraitSVG(d.species,d.breed,o.pfx||'p');
-  const sex=d.gender?(d.gender==='m'?'Male':'Female'):'—';
+  const sex=d.gender?({m:'Male',f:'Female',u:'Not sure'}[d.gender]||'—'):'—';
   const vax=!!(d.rabies||d.records==='yes'), lic=d.lic==='yes', chip=d.chip==='yes', kci=d.kci==='yes';
   return `<div class="idc"><div class="holo"></div>
-  <div class="top"><div class="brand"><i>${PAW.replace('currentColor','#2457F5')}</i>IndiaPetInsurance.com</div><span class="kind">${d.species==='cat'?'Cat ID':'Dog ID'}</span></div>
+  <div class="top"><div class="brand"><i>${PAW.replace('currentColor','#2457F5')}</i>IndiaPetInsurance.com</div><span class="kind">${KIND_LABEL(d)}</span></div>
   <div class="photo">${photo}</div>
   <div class="info">
     <div class="nm ${o.flash==='name'?'fill':''}">${esc(nm)}</div>
-    <div><div class="lbl">Breed</div><div class="val ${o.flash==='breed'?'fill':''}">${esc(d.breed||'—')}</div></div>
+    <div><div class="lbl">${isOther(d)?'Type':'Breed'}</div><div class="val ${o.flash==='breed'?'fill':''}">${esc((d.breed==='Other'&&d.otherKind)||d.breed||'—')}</div></div>
     <div class="row"><div><div class="lbl">Sex</div><div class="val">${sex}${d.neutered==='yes'?' · '+(d.gender==='f'?'Spayed':'Neutered'):''}</div></div><div><div class="lbl">Age</div><div class="val">${esc(ageText(d)||'—')}</div></div></div>
     <div><div class="lbl">ID No.</div><div class="idno">${esc(d.idNo||'IPI-••-••-••••••')}</div></div>
   </div>
@@ -195,7 +205,7 @@ function open(spc,g,fresh){(window.ipiTrack||function(){})('id_start',{species:s
   if(S.idNo&&S.cTerms){view='result'}else{view='steps';if(!S.name){if(spc)S.species=spc;step=0}else step=firstIncomplete()}
   wiz.hidden=false;document.body.classList.add('wiz-open');try{if(!(history.state&&history.state.ipiWiz))history.pushState({ipiWiz:1},'')}catch(e){}render();if(innerWidth>900)setTimeout(()=>{const f=Q.querySelector('input,button');f&&f.focus({preventScroll:true})},60)}
 function close(){save();wiz.hidden=true;document.body.classList.remove('wiz-open');if(window.__ipiKick)window.__ipiKick();if(document.body.dataset.page==='account')location.reload()}
-$$('[data-start]').forEach(b=>b.addEventListener('click',()=>open(b.dataset.start,b.dataset.goal,!!b.dataset.new)));
+$$('[data-start]').forEach(b=>b.addEventListener('click',()=>{open(b.dataset.start,b.dataset.goal,!!b.dataset.new);const k=b.dataset.kit;if(k&&KITS[k]&&(S.species==='dog'||S.species==='cat'||!S.species)){order.prod=k;if(!KP().cod)order.pay='online';if(view==='result'){const o=$('#b-order');if(o){orderStep='';o.innerHTML=orderHTML();bindOrder();setTimeout(()=>jump('order'),300)}}}}));
 {const q=new URLSearchParams(location.search).get('start');if(q==='dog'||q==='cat')setTimeout(()=>open(q),300)}
 /* Owner portal: open an existing ID to download the card, order the kit or get a quote */
 async function showPet(idNo,act){try{const j=await api('mypet.php?id='+encodeURIComponent(idNo));S={...blank(),...j.data,idNo:j.id_no,saved:true,cTerms:true,createdAt:j.created_at};resetFlow();MEM.photo=j.photo||'';goal=act==='quote'?'insure':'';view='result';wiz.hidden=false;document.body.classList.add('wiz-open');render();if(act==='kit')setTimeout(()=>jump('order'),450)}catch(e){toast(e.error||'Could not open this ID. Please try again.')}}
@@ -226,7 +236,7 @@ $('#wzFlipBtn').onclick=()=>$('#wzFlip').classList.toggle('flipped');
 $('#wzSide').addEventListener('click',e=>{if(e.target.closest('.flipper'))$('#wzFlip').classList.toggle('flipped')});
 
 const sp=()=>S.species==='cat'?'cat':'dog';
-const NM=()=>S.name||('your '+sp());
+const NM=()=>S.name||('your '+petWord());
 const fld=(k,label,inp,hint,opt)=>`<div class="fld"><label for="f_${k}">${label}${opt?' <span class="opt">(optional)</span>':''}</label>${inp}${errs[k]?`<span class="errm">${errs[k]}</span>`:hint?`<span class="hint">${hint}</span>`:''}</div>`;
 const txt=(k,ph='',type='text',extra='')=>`<input class="inp ${errs[k]?'err':''}" id="f_${k}" data-k="${k}" type="${type}" placeholder="${esc(ph)}" value="${esc(S[k])}" ${extra}>`;
 const choice=(k,opts,cls='choices')=>`<div class="${cls}" role="group">${opts.map(([v,l,s])=>`<button type="button" class="choice" data-set="${k}" data-v="${v}" aria-pressed="${S[k]===v}">${l}${s?`<small>${s}</small>`:''}</button>`).join('')}</div>${errs[k]?`<span class="errm">${errs[k]}</span>`:''}`;
@@ -237,36 +247,43 @@ const filesHTML=(arr,key)=>arr.length?`<div class="files">${arr.map((f,i)=>`<spa
 const VIEWS={
  name:()=>`<span class="qn">${S.entry==='insurance'?'Your insurance quote':'Let\'s start'}</span><h2>${S.entry==='insurance'?'Who are we protecting?':'Who\'s getting the ID?'}</h2>
   <div class="spc-seg" role="group" aria-label="Dog or cat">${['dog','cat'].map(s=>`<button type="button" class="choice" data-set="species" data-v="${s}" aria-pressed="${S.species===s}">${portraitSVG(s,'','sp'+s)}<span>${s==='dog'?'Dog':'Cat'}</span></button>`).join('')}</div>
-  <div class="fld"><label for="f_name">${sp()==='dog'?'Your dog\'s':'Your cat\'s'} name</label>${txt('name',sp()==='dog'?'e.g. Golu':'e.g. Billu','text','maxlength="16" autocomplete="off" autocapitalize="words"').replace('class="inp ','class="inp big ')}${errs.name?`<span class="errm">${errs.name}</span>`:''}</div>
-  <div class="pills">${(sp()==='dog'?['Golu','Sheru','Moti','Bholu','Tommy','Laddoo']:['Billu','Simba','Mithu','Kittu','Oreo','Chinki']).map(n=>`<button type="button" class="pill" data-set="name" data-v="${n}" aria-pressed="${S.name===n}">${n}</button>`).join('')}</div>`,
- breed:()=>{const list=sp()==='dog'?[['Indian breeds',INDIAN_DOGS],['All breeds',WORLD_DOGS],['Other',['Mixed breed','Not sure']]]:[['Cat breeds',CATS],['Other',['Mixed breed','Not sure']]];
+  ${S.entry==='insurance'?'':`<button type="button" class="sp-other" data-set="species" data-v="other" aria-pressed="${isOther()}">${isOther()?'✓ ':''}Other pet: bird, rabbit, turtle, horse and more</button>`}
+  <div class="fld"><label for="f_name">${isOther()?'Your pet\'s':sp()==='dog'?'Your dog\'s':'Your cat\'s'} name</label>${txt('name',isOther()?'e.g. Mithu':sp()==='dog'?'e.g. Sheru':'e.g. Billu','text','maxlength="16" autocomplete="off" autocapitalize="words"').replace('class="inp ','class="inp big ')}${errs.name?`<span class="errm">${errs.name}</span>`:''}</div>
+  <div class="pills">${(isOther()?['Mithu','Raja','Coco','Pinky','Chiku','Bunny']:sp()==='dog'?['Sheru','Moti','Bholu','Tommy','Laddoo','Bruno']:['Billu','Simba','Kittu','Oreo','Chinki','Mishti']).map(n=>`<button type="button" class="pill" data-set="name" data-v="${n}" aria-pressed="${S.name===n}">${n}</button>`).join('')}</div>`,
+ breed:()=>{if(isOther())return `<span class="qn">Type</span><h2>What kind of pet is ${esc(NM())}?</h2>
+  <div class="pills">${POP.other.map(b=>`<button type="button" class="pill" data-set="breed" data-v="${esc(b)}" aria-pressed="${S.breed===b}">${esc(b.replace(' (Budgerigar)',''))}</button>`).join('')}</div>
+  <div class="fld"><label for="bq">Search ${OTHER_PETS.reduce((a,g)=>a+g[1].length,0)} kinds of pets</label><input class="inp ${errs.breed?'err':''}" id="bq" placeholder="Type to search, e.g. Lovebird" autocomplete="off">${errs.breed?`<span class="errm">${errs.breed}</span>`:''}</div>
+  <div class="blist" id="blist" role="listbox" aria-label="Kinds of pets">${OTHER_PETS.map(([g,arr])=>`<div class="grp">${g}</div>`+arr.map(b=>`<button type="button" role="option" data-set="breed" data-v="${esc(b)}" aria-selected="${S.breed===b}">${esc(b)}</button>`).join('')).join('')}</div>
+  ${S.breed==='Other'?fld('otherKind','What kind of pet?',txt('otherKind','e.g. Tortoise, Ferret, Iguana','text','maxlength="40" autocapitalize="words"'),'',0):S.breed?`<span class="ok-tag">✓ Selected: ${esc(S.breed)}</span>`:''}
+  <p class="hint">Indian wild birds and animals, like the rose-ringed parakeet, hill mynah, munia and Indian star tortoise, are protected by law and can't be kept as pets.</p>`;
+  const list=sp()==='dog'?[['Indian breeds',INDIAN_DOGS],['All breeds',WORLD_DOGS],['Other',['Mixed breed','Not sure']]]:[['Cat breeds',CATS],['Other',['Mixed breed','Not sure']]];
   return `<span class="qn">Breed</span><h2>${esc(NM())} is a…</h2>
   <div class="pills">${POP[sp()].map(b=>`<button type="button" class="pill" data-set="breed" data-v="${esc(b)}" aria-pressed="${S.breed===b}">${esc(b.replace(' (Indian Pariah)','').replace(' (Indie)',''))}</button>`).join('')}</div>
   <div class="fld"><label for="bq">Search ${list.reduce((a,g)=>a+g[1].length,0)} breeds</label><input class="inp ${errs.breed?'err':''}" id="bq" placeholder="Type to search, e.g. Rajapalayam" autocomplete="off">${errs.breed?`<span class="errm">${errs.breed}</span>`:''}</div>
   <div class="blist" id="blist" role="listbox" aria-label="Breeds">${list.map(([g,arr])=>`<div class="grp">${g}</div>`+arr.map(b=>`<button type="button" role="option" data-set="breed" data-v="${esc(b)}" aria-selected="${S.breed===b}">${esc(b)}${INDIAN_DOGS.includes(b)?'<small>Indian</small>':''}</button>`).join('')).join('')}</div>
   ${S.breed?`<span class="ok-tag">✓ Selected: ${esc(S.breed)}</span>`:''}`},
  basics:()=>`<span class="qn">About</span><h2>Tell us about ${esc(NM())}.</h2>
-  <div class="fld"><span class="lb">Sex</span>${choice('gender',[['m','Male'],['f','Female']])}</div>
+  <div class="fld"><span class="lb">Sex</span>${choice('gender',[['m','Male'],['f','Female'],...(isOther()?[['u','Not sure']]:[])])}</div>
   <div class="fld"><span class="lb">Age</span><div class="pills"><button type="button" class="pill" data-set="dobMode" data-v="age" aria-pressed="${S.dobMode!=='dob'}">Roughly</button><button type="button" class="pill" data-set="dobMode" data-v="dob" aria-pressed="${S.dobMode==='dob'}">Exact birth date</button></div></div>
   ${S.dobMode==='dob'?fld('dob','Date of birth',txt('dob','','date',`max="${new Date().toISOString().slice(0,10)}"`)):`<div class="grid2">${fld('ageY','Years',txt('ageY','3','number','min="0" max="30" inputmode="numeric"'))}${fld('ageM','Months',txt('ageM','0','number','min="0" max="11" inputmode="numeric"'))}</div>`}
   ${fld('colour','Colour and marks',txt('colour','e.g. Golden, white patch on chest'),'Helps a finder match the photo',1)}`,
- photo:()=>{const n=esc(NM()),st=MEM.pcheck,other=sp()==='dog'?'cat':'dog';
-  if(!MEM.photo)return `<span class="qn">Photo</span><h2>Add a photo of ${n}.</h2><p class="sub">It goes on the ID card, so a finder can match ${n}. Our AI checks it's really a ${sp()}.</p>
+ photo:()=>{const n=esc(NM()),st=MEM.pcheck,other=sp()==='dog'?'cat':'dog',w=esc(petWord());
+  if(!MEM.photo)return `<span class="qn">Photo</span><h2>Add a photo of ${n}.</h2><p class="sub">It goes on the ID card, so a finder can match ${n}. ${isOther()?'':`Our AI checks it's really a ${sp()}.`}</p>
    ${drop('f_photo','Take or upload a photo','A clear photo of '+NM()+'\'s face, in good light.',false,'image/*')}${errs.photo?`<span class="errm">${errs.photo}</span>`:''}`;
-  const msg={scanning:`<div class="pmsg wait"><b>Checking it's a ${sp()}…</b></div>`,
-   ok:`<div class="pmsg ok"><b>✓ ${sp()==='dog'?'Dog':'Cat'} spotted! Looking good.</b></div>`,
+  const msg={scanning:`<div class="pmsg wait"><b>Checking the photo…</b></div>`,
+   ok:`<div class="pmsg ok"><b>✓ ${isOther()?'Looking good.':`${sp()==='dog'?'Dog':'Cat'} spotted! Looking good.`}</b></div>`,
    error:`<div class="pmsg ok"><b>✓ Photo added.</b></div>`,
    manual:`<div class="pmsg ok"><b>✓ Photo added.</b><span>Our team will take a quick look at it.</span></div>`,
    other:`<div class="pmsg bad"><b>This looks like a ${other}, not a ${sp()}.</b><span>Choose a photo of ${n}, or switch if ${n} is a ${other}.</span><div class="pacts"><label class="btn btn-blue btn-sm" for="f_photo">Choose another photo</label><button type="button" class="btn btn-ghost btn-sm" data-switchsp="${other}">${n} is a ${other}</button></div></div>`,
-   none:`<div class="pmsg bad"><b>We couldn't spot a ${sp()} in this photo.</b><span>Try a clear, bright photo where ${n} fills most of the picture.</span><div class="pacts"><label class="btn btn-blue btn-sm" for="f_photo">Choose another photo</label><button type="button" class="linkbtn" data-usephoto>This is ${n}, use it anyway</button></div></div>`}[st]||'';
+   none:`<div class="pmsg bad"><b>We couldn't spot ${/^[aeiou]/.test(w)?'an':'a'} ${w} in this photo.</b><span>Try a clear, bright photo where ${n} fills most of the picture.</span><div class="pacts"><label class="btn btn-blue btn-sm" for="f_photo">Choose another photo</label><button type="button" class="linkbtn" data-usephoto>This is ${n}, use it anyway</button></div></div>`}[st]||'';
   return `<span class="qn">Photo</span><h2>${st==='ok'||st==='error'||st==='manual'?`Great photo of ${n}!`:`Add a photo of ${n}.`}</h2>
    <div class="pview"><div class="pimg ${st==='scanning'?'scanning':''}"><img src="${MEM.photo}" alt="${n}"><i></i></div><div>${msg}
    ${st==='scanning'||st==='other'||st==='none'?'':`<label class="btn btn-ghost btn-sm" for="f_photo">Change photo</label>`}</div></div>
    <input type="file" id="f_photo" accept="image/*" hidden>${errs.photo?`<span class="errm">${errs.photo}</span>`:''}`},
- health:()=>`<span class="qn">Health</span><h2>Is ${esc(NM())} vaccinated?</h2>
-  ${choice('records',[['yes','Yes'],['some','Some'],['no','No / not sure']])}
-  ${fld('rabies','Last anti-rabies vaccine',txt('rabies','','date',`max="${new Date().toISOString().slice(0,10)}"`),'We\'ll remind you before the next one',1)}
-  <div class="fld"><span class="lb">Vaccination card <span class="opt">(optional)</span></span>${drop('f_docs','Add a photo or PDF','You can also add it later.',true)}${filesHTML(MEM.docs,'docs')}</div>
+ health:()=>`<span class="qn">Health</span><h2>${isOther()?`Health records for ${esc(NM())}`:`Is ${esc(NM())} vaccinated?`}</h2>
+  ${isOther()?'<p class="sub">Add whatever you have. You can skip this and add it later.</p><span class="lb">Vaccinated?</span>':''}${choice('records',[['yes','Yes'],['some','Some'],['no','No / not sure']])}
+  ${fld('rabies',isOther()?'Last vaccine':'Last anti-rabies vaccine',txt('rabies','','date',`max="${new Date().toISOString().slice(0,10)}"`),'We\'ll remind you before the next one',1)}
+  <div class="fld"><span class="lb">${isOther()?'Vet records':'Vaccination card'} <span class="opt">(optional)</span></span>${drop('f_docs','Add a photo or PDF','You can also add it later.',true)}${filesHTML(MEM.docs,'docs')}</div>
   <div class="grid2">${fld('conditions','Allergies or conditions',txt('conditions','e.g. Allergic to chicken'),'',1)}${fld('clinic','Vet clinic',txt('clinic','e.g. City Vet Clinic'),'',1)}</div>`,
  owner:()=>`<span class="qn">You</span><h2>Who should a finder call?</h2><p class="sub">This also creates your account, so you can see ${esc(NM())}'s records anytime. Free for 3 months, then ₹299 for 12 months.</p>
   ${fld('oName','Your name',txt('oName','Full name','text','autocomplete="name" autocapitalize="words"'))}
@@ -295,7 +312,8 @@ function savedKeys(){let k={};try{k=JSON.parse(localStorage.getItem('ipi-keys')|
 function rememberKey(id,key){if(!id||!key)return;const k=savedKeys();k[id]=key;try{localStorage.setItem('ipi-keys',JSON.stringify(k))}catch(e){}}
 function validate(id){const e={},ph=/^[6-9]\d{9}$/;
   if(id==='name'&&!S.name.trim())e.name='Please add a name.';
-  if(id==='breed'&&!S.breed)e.breed='Pick a breed, or choose "Mixed breed" or "Not sure".';
+  if(id==='breed'&&!S.breed)e.breed=isOther()?'Choose what kind of pet, or "Other".':'Pick a breed, or choose "Mixed breed" or "Not sure".';
+  if(id==='breed'&&isOther()&&S.breed==='Other'&&!(S.otherKind||'').trim())e.otherKind='Tell us what kind of pet.';
   if(id==='basics'){if(!S.gender)e.gender='Please choose one.';if(S.dobMode==='dob'&&S.dob&&new Date(S.dob)>new Date())e.dob='Birth date can\'t be in the future.'}
   if(id==='photo'){if(!MEM.photo)e.photo=`Add a photo of ${NM()} to continue.`;else if(MEM.pcheck==='scanning')e.photo='One second, still checking the photo.';else if(MEM.pcheck==='none'||MEM.pcheck==='other')e.photo='Choose another photo, or tap "use it anyway".'}
   if(id==='owner'&&!loggedOwner()){const pw=MEM.pw||'';if(MEM.pwMode==='login'?!pw:pw.length<8)e.password=MEM.pwMode==='login'?'Enter your account password.':'Create a password of at least 8 characters.'}
@@ -308,7 +326,7 @@ function updateCard(){
   $('#wzFront').innerHTML=cardFront(d,{photo:MEM.photo,flash,pfx:'w'});$('#wzBackCard').innerHTML=cardBack(d);flash='';
   const p=view==='result'?100:pct();$('#wzPct').textContent=p+'%';
   const pi=view==='result'?STEPS.length:step;$('#wzBar').style.width=(view==='result'?100:Math.max(4,(step/STEPS.length)*100))+'%';
-  $('#wzLabel').textContent=view==='result'?`${S.name}'s ID is ready`:`${S.entry==='insurance'?'Quote · ':''}Step ${step+1} of ${STEPS.length} · ${TITLES[STEPS[step]]}`;
+  $('#wzLabel').textContent=view==='result'?`${S.name}'s ID is ready`:`${S.entry==='insurance'?'Quote · ':''}Step ${step+1} of ${STEPS.length} · ${STEPS[step]==='breed'&&isOther()?'Type':TITLES[STEPS[step]]}`;
 }
 function render(anim=true){
   if(view==='result'){renderResult();return}
@@ -322,10 +340,10 @@ function render(anim=true){
 function hasInput(id){return id==='health'?!!(S.records||S.rabies||MEM.docs.length||S.conditions||S.clinic):true}
 function bind(){
   Q.querySelectorAll('[data-k]').forEach(el=>el.addEventListener('input',()=>{let v=el.value;if(el.type==='tel'||['oPin','chipNo'].includes(el.dataset.k))v=v.replace(/\D/g,'');if(v!==el.value)el.value=v;S[el.dataset.k]=v;if(el.dataset.k==='oMobile'){S.oVerified=false;MEM.pwMode=''}delete errs[el.dataset.k];el.classList.remove('err');if(el.dataset.k==='name')flash='name';save();updateCard();if(el.dataset.k!=='oMobile')refreshNext()}));
-  Q.querySelectorAll('[data-set]').forEach(b=>b.addEventListener('click',()=>{S[b.dataset.set]=b.dataset.v;delete errs[b.dataset.set];if(b.dataset.set==='breed')flash='breed';if(b.dataset.set==='species'){S.breed=''}save();
+  Q.querySelectorAll('[data-set]').forEach(b=>b.addEventListener('click',()=>{const prevSp=S.species;S[b.dataset.set]=b.dataset.v;delete errs[b.dataset.set];if(b.dataset.set==='breed')flash='breed';if(b.dataset.set==='species'&&b.dataset.v!==prevSp){S.breed='';S.otherKind=''}save();
     if(b.dataset.set==='species'){MEM.photo='';MEM.pcheck='';S.photoCheck='';render(false);const n=$('#f_name');if(n&&!S.name)n.focus();return}
     if(b.dataset.set==='name'&&STEPS[step]==='name'){render(false);return}
-    if(b.dataset.set==='breed'){render(false);setTimeout(next,350);return}render(false)}));
+    if(b.dataset.set==='breed'){render(false);if(b.dataset.v==='Other'){const o=$('#f_otherKind');if(o)o.focus()}else setTimeout(next,350);return}render(false)}));
   Q.querySelectorAll('[data-tgl]').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.tgl;S[k]=S[k]===false?true:!S[k];if(k==='pubVet')S.pubAllergy=S.pubVet;save();render(false)}));
   Q.querySelectorAll('[data-chk]').forEach(c=>c.addEventListener('change',()=>{S[c.dataset.chk]=c.checked;delete errs[c.dataset.chk];save();render(false)}));
   Q.querySelectorAll('[data-goto]').forEach(b=>b.addEventListener('click',()=>{step=STEPS.indexOf(b.dataset.goto);render()}));
@@ -357,11 +375,16 @@ function loadAI(){if(aiP)return aiP;
   aiP=(window.cocoSsd?Promise.resolve():add(AI_JS[0]).then(()=>add(AI_JS[1]))).then(()=>window.cocoSsd.load({base:'lite_mobilenet_v2'}));
   aiP.catch(()=>{aiP=null});return aiP}
 const timeout=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),ms))]);
-async function checkPhoto(url){const mine=url;MEM.photo=url;MEM.pcheck='scanning';S.photoCheck='';flash='';render(false);
+const aiClassFor=()=>COCO_FOR[S.breed]||COCO_FOR[otherGroup(S.breed)]||'';
+async function checkPhoto(url){const mine=url;MEM.photo=url;
+  if(isOther()&&!aiClassFor()){MEM.pcheck='manual';S.photoCheck='manual';flash='';save();render(false);return} // our AI can't recognise this kind of pet; the team checks it
+  MEM.pcheck='scanning';S.photoCheck='';flash='';render(false);
   try{const model=await timeout(loadAI(),25000);const img=new Image();img.src=url;await img.decode();
     const preds=await model.detect(img,10,0.25);if(MEM.photo!==mine)return;
-    const best=c=>Math.max(0,...preds.filter(p=>p.class===c).map(p=>p.score)),want=sp(),other=want==='dog'?'cat':'dog';
-    if(best(want)>=0.4){MEM.pcheck='ok';S.photoCheck='ok'}else if(best(other)>=0.5)MEM.pcheck='other';else MEM.pcheck='none'}
+    const best=c=>Math.max(0,...preds.filter(p=>p.class===c).map(p=>p.score));
+    if(isOther()){const want=aiClassFor();if(best(want)>=0.35){MEM.pcheck='ok';S.photoCheck='ok'}else MEM.pcheck='none'}
+    else{const want=sp(),other=want==='dog'?'cat':'dog';
+    if(best(want)>=0.4){MEM.pcheck='ok';S.photoCheck='ok'}else if(best(other)>=0.5)MEM.pcheck='other';else MEM.pcheck='none'}}
   catch(e){if(MEM.photo!==mine)return;MEM.pcheck='error';S.photoCheck='unchecked'}
   save();if(STEPS[step]==='photo'&&view==='steps')render(false)}
 function next(){const id=STEPS[step];errs=validate(id);if(Object.keys(errs).length){render(false);const f=Q.querySelector('.err,.errm');f&&f.scrollIntoView({block:'center',behavior:'smooth'});return}
@@ -395,14 +418,19 @@ async function createID(){
 function finish(){save();view='result';render();confetti()}
 function reminders(){const out=[],add=(d,m)=>{const x=new Date(d);x.setMonth(x.getMonth()+m);return x},now=new Date();
   const nm=S.name;
-  if(S.rabies)out.push(['💉',`Anti-rabies booster`,add(S.rabies,12)]);else out.push(['💉','Add anti-rabies date',null]);
-  if(S.core)out.push(['🛡️',sp()==='dog'?'DHPPi booster':'FVRCP booster',add(S.core,12)]);
-  if(S.deworm)out.push(['🪱','Deworming',add(S.deworm,3)]);else out.push(['🪱','Deworming check',add(now,0)]);
+  if(isOther()){if(S.rabies)out.push(['💉','Vaccine booster',add(S.rabies,12)])}
+  else if(S.rabies)out.push(['💉',`Anti-rabies booster`,add(S.rabies,12)]);else out.push(['💉','Add anti-rabies date',null]);
+  if(S.core&&!isOther())out.push(['🛡️',sp()==='dog'?'DHPPi booster':'FVRCP booster',add(S.core,12)]);
+  if(S.deworm)out.push(['🪱','Deworming',add(S.deworm,3)]);else if(!isOther())out.push(['🪱','Deworming check',add(now,0)]);
   out.push(['🩺','Annual health check',add(S.createdAt||now,12)]);
   if(S.lic==='yes')out.push(['📄','Municipal licence renewal',add(S.createdAt||now,12)]);
   return out.map(([i,t,d])=>{const due=d?Math.round((d-now)/864e5):null;return `<div class="rm"><i>${i}</i><div><b>${t}</b><span>${d?fmt(d.toISOString().slice(0,10)):'We\'ll ask your vet'}${S.cWa?' · WhatsApp reminder from '+(S.clinic||'your clinic'):''}</span></div>${due===null?'<span class="st due">Missing</span>':due<0?'<span class="st due">Overdue</span>':due<30?`<span class="st due">In ${due} days</span>`:'<span class="st ok">Scheduled</span>'}</div>`}).join('')}
 const SIZES=[['S','20–30 cm'],['M','30–40 cm'],['L','40–50 cm'],['XL','50–60 cm']];
 const KIT_PRICE=1000;
+const KITS={kit:{name:'Safety kit',price:1000,cod:true},gps:{name:'Safety kit + 4G GPS',price:4500,cod:false}};
+const KP=()=>KITS[order.prod]||KITS.kit;
+const kitItem=()=>({item_id:order.prod in KITS?order.prod:'kit',item_name:KP().name,item_category:'Safety kit',price:KP().price,quantity:1});
+const inr=v=>'₹'+v.toLocaleString('en-IN');
 function kitArt(nm){nm=esc(String(nm||'').slice(0,9).toUpperCase());const qr=(x,y,s)=>{let r='';const m=qrMatrix('tag'+nm+x,9);m.forEach((row,j)=>row.forEach((v,i)=>{if(v)r+=`<rect x="${x+i*s}" y="${y+j*s}" width="${s}" height="${s}"/>`}));return `<g fill="#0D1B3E">${r}</g>`};
 return `<svg viewBox="0 0 520 330" role="img" aria-label="Safety kit: reflective collar, two QR ID tags, PVC ID card and one-press water bottle with a built-in drinking cup">
 <defs><linearGradient id="kS" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FBFCFE"/><stop offset=".55" stop-color="#CDD4E0"/><stop offset="1" stop-color="#97A2B4"/></linearGradient>
@@ -430,7 +458,8 @@ return `<svg viewBox="0 0 520 330" role="img" aria-label="Safety kit: reflective
 <g transform="translate(70 66)"><path d="M0 8 h24" stroke="#0D1B3E" stroke-width="2.5" stroke-linecap="round"/><path d="M0 8 l7 -5 M0 8 l7 5" stroke="#0D1B3E" stroke-width="2.5" stroke-linecap="round"/><text x="28" y="12" font-family="Plus Jakarta Sans,Arial,sans-serif" font-size="11" font-weight="800" fill="#0D1B3E">PRESS</text></g>
 </g>
 </svg>`}
-function kitInfoHTML(nm){return `<ul class="kit-list">
+function kitInfoHTML(nm){return `<ul class="kit-list">${order.prod==='gps'?`
+   <li><i>📍</i><span><b>4G GPS tracker</b>Clips on the collar. See ${nm}'s live location on your phone, get an alert when ${nm} leaves the safe zone you set around home, and check where ${nm} has been.</span></li>`:''}
    <li><i>🏷️</i><span><b>2 hanging QR ID tags</b>Steel, engraved with ${nm}'s name and ID. One spare.</span></li>
    <li><i>✨</i><span><b>1 premium reflective collar</b>Shines in headlights on night walks.</span></li>
    <li><i>🪪</i><span><b>1 plastic ID card for your wallet</b>Carry ${nm}'s ID everywhere. Anyone can scan its QR to see ${nm}'s profile and call you. Vaccination records open only for you.</span></li>
@@ -441,50 +470,51 @@ function renderResult(){
   $('#wzSide').hidden=true;$('#wzFoot').hidden=true;$('#wzBody').style.gridTemplateColumns='1fr';$('#wzBody').style.gridTemplateRows='1fr';
   updateCard();
   if(!order.sizeSet){order.size=S.species==='cat'?'S':(/Shih|Pug|Pomeranian|Chihuahua|Maltese|Yorkshire|Papillon|Pekingese|Toy|Miniature|Lhasa|Bichon/i.test(S.breed)?'S':/Great Dane|Mastiff|Saint Bernard|Newfoundland|Shepherd|Rottweiler|Doberman|Cane Corso|Bully Kutta|Gaddi|Bakharwal|Leonberger|Malamute/i.test(S.breed)?'L':'M')}
-  const d={...S};const nm=esc(S.name);const ins1=S.entry==='insurance';
+  const d={...S};const nm=esc(S.name);const oth=isOther();const ins1=S.entry==='insurance'&&!oth;
   Q.className='wz-q';Q.style.maxWidth='none';Q.style.padding='0';
   const kitBlk=`<div class="blk kitblk" id="b-order">${orderHTML()}</div>`, insBlk=`<div class="blk hl" id="b-insure">${insHTML()}</div>`;
   Q.innerHTML=`<div class="res">
    <div class="res-hero">
-     <div><span class="eyebrow" style="color:var(--green)">✓ ID created</span><h2 style="margin-top:10px">Congratulations! ${nm}'s ID is ready.</h2><p class="lede" style="margin-top:12px">${nm} now has a unique ID number, a scan-to-call QR profile and a health record. ${ins1?'Your quote request is just below.':'Now put it on the collar.'}</p>
+     <div><span class="eyebrow" style="color:var(--green)">✓ ID created</span><h2 style="margin-top:10px">Congratulations! ${nm}'s ID is ready.</h2><p class="lede" style="margin-top:12px">${nm} now has a unique ID number, a scan-to-call QR profile and a health record. ${ins1?'Your quote request is just below.':oth?'Share the QR profile with your family, and keep the card handy.':'Now put it on the collar.'}</p>
        <div class="idnum" id="idSlot">${esc(S.idNo)}</div>
        ${S.saved?`<div class="saved"><span class="ok-tag">✓ Saved to your account</span>${S.until?` · Free until ${fmt(S.until)}, then ₹299 for 12 months`:''} · <a href="${profileURL(S.idNo)}" target="_blank" rel="noopener">Open QR profile</a> · <a href="/account/">My account</a></div>${S.acct==='claim_failed'?`<p class="hint">This mobile has IDs made on another phone, so we couldn't set your password here. Write to support@indiapetinsurance.com and we'll set up your account.</p>`:''}`:`<div class="saved">Not saved to an account yet. Check your connection and make the ID again.</div>`}
-       <div class="acts">${ins1?`<button class="btn btn-blue" type="button" data-jump="insure">Protect ${nm} now ↓</button>`:''}<button class="btn btn-saffron kit-cta" type="button" data-jump="order">Order ${nm}'s safety kit · ₹${KIT_PRICE.toLocaleString('en-IN')}</button></div>
+       <div class="acts">${ins1?`<button class="btn btn-blue" type="button" data-jump="insure">Protect ${nm} now ↓</button>`:''}${oth?'':`<button class="btn btn-saffron kit-cta" type="button" data-jump="order">Order ${nm}'s safety kit · from ₹${KIT_PRICE.toLocaleString('en-IN')}</button>`}</div>
        <div class="dlrow"><button class="dl-link" type="button" id="dlBtn">⬇ Download digital card (PNG)</button></div>
        <p class="hint" id="dlNote" style="margin-top:6px"></p>
      </div>
      <div style="display:grid;gap:10px;justify-items:center"><div class="flipper" id="resFlip" style="max-width:460px"><div class="in"><div class="idc-wrap">${cardFront(d,{photo:MEM.photo,pfx:'r'})}</div><div class="idc-wrap b">${cardBack(d)}</div></div></div><button class="fliphint" type="button" id="resFlipBtn">Flip to see the back</button></div>
    </div>
-   ${ins1?insBlk+kitBlk:kitBlk+insBlk}
+   ${oth?`<div class="blk"><div class="blk-h"><div><span class="eyebrow">Coming later</span><h3>Insurance and safety kits are for dogs and cats for now</h3></div></div><p class="hint" style="margin:0">${nm}'s ID, QR profile and records work fully. We'll let you know when we add more for ${esc(petWord())}s.</p></div>`:ins1?insBlk+kitBlk:kitBlk+insBlk}
    <div class="blk"><div class="blk-h"><div><span class="eyebrow">Reminders</span><h3>We'll remember ${nm}'s dates</h3></div><span class="hint">Suggested schedule. Your vet can change it.</span></div><div class="rem">${reminders()}</div></div>
    <div class="blk"><div class="blk-h"><div><span class="eyebrow">More for ${nm}</span><h3>Things owners add next</h3></div></div><div class="upsell">
      ${S.neutered==='no'?`<div class="up"><b>Spay / neuter at a partner clinic</b><span>Members get a discount at participating clinics after a 30-day wait.</span><button class="btn btn-ghost btn-sm" type="button" data-toast="We'll WhatsApp you partner clinic options near you.">Show me clinics</button></div>`:''}
-     <div class="up"><b>Insurance for vet bills</b><span>Plans from ₹1,999 a year with 100% claim support. Pick the covers you want.</span><button class="btn btn-ghost btn-sm" type="button" data-jump="insure">See plans</button></div>
-     <div class="up"><b>Safety kit</b><span>QR tags, reflective collar, wallet ID card and travel bottle. Includes 12 months of your account.</span><button class="btn btn-ghost btn-sm" type="button" data-jump="order">Order the kit</button></div>
-     <div class="up"><b>Another dog or cat?</b><span>Every family member gets their own ID.</span><button class="btn btn-ghost btn-sm" type="button" id="addAnother">Make another ID</button></div>
+     ${oth?'':`<div class="up"><b>Insurance for vet bills</b><span>Plans from ₹1,999 a year with 100% claim support. Pick the covers you want.</span><button class="btn btn-ghost btn-sm" type="button" data-jump="insure">See plans</button></div>
+     <div class="up"><b>Safety kit</b><span>QR tags, reflective collar, wallet ID card and travel bottle. Includes 12 months of your account.</span><button class="btn btn-ghost btn-sm" type="button" data-jump="order">Order the kit</button></div>`}
+     <div class="up"><b>Another pet?</b><span>Every family member gets their own ID.</span><button class="btn btn-ghost btn-sm" type="button" id="addAnother">Make another ID</button></div>
    </div></div>
   </div>`;
   bindResult();
   if(goal==='insure'){goal='';setTimeout(()=>jump('insure'),500)}
 }
-function orderHTML(){const nm=esc(S.name),P=`₹${KIT_PRICE.toLocaleString('en-IN')}`;
+function orderHTML(){const nm=esc(S.name),K=KP(),P=inr(K.price),KN=esc(K.name);if(!K.cod)order.pay='online';
   if(orderStep==='done')return order.paid
-    ?`<div class="kit-done"><span class="eyebrow" style="color:var(--green)">✓ Payment received</span><h3>Paid! ${nm}'s safety kit is ordered.</h3><div class="done-msg">Order ${esc(order.no)}: safety kit with ${esc(order.size)} collar for ${nm}. ${P} paid online${order.paymentId?` · Payment ID ${esc(order.paymentId)}`:''}. We'll confirm dispatch on WhatsApp. It's made to order: to cancel, email us within 2 hours, before printing starts.</div></div>`
-    :`<div class="kit-done"><span class="eyebrow" style="color:var(--green)">✓ Order placed</span><h3>${nm}'s safety kit is ordered.</h3><div class="done-msg">Order ${esc(order.no)}: safety kit with ${esc(order.size)} collar for ${nm}. Total ${P} including delivery, payable on delivery. We'll confirm dispatch on WhatsApp. It's made to order: to cancel, email us within 2 hours, before printing starts.</div></div>`;
-  if(orderStep==='addr')return `<div class="blk-h"><div><span class="eyebrow saffron">Safety kit · delivery</span><h3>Where should we deliver ${nm}'s kit?</h3></div><span class="chip">${esc(order.size)} collar · ${P}</span></div>
+    ?`<div class="kit-done"><span class="eyebrow" style="color:var(--green)">✓ Payment received</span><h3>Paid! ${nm}'s ${KN.toLowerCase().replace('4g gps','4G GPS')} is ordered.</h3><div class="done-msg">Order ${esc(order.no)}: ${KN} with ${esc(order.size)} collar for ${nm}. ${P} paid online${order.paymentId?` · Payment ID ${esc(order.paymentId)}`:''}. We'll confirm dispatch on WhatsApp. It's made to order: to cancel, email us within 2 hours, before printing starts.</div></div>`
+    :`<div class="kit-done"><span class="eyebrow" style="color:var(--green)">✓ Order placed</span><h3>${nm}'s safety kit is ordered.</h3><div class="done-msg">Order ${esc(order.no)}: ${KN} with ${esc(order.size)} collar for ${nm}. Total ${P} including delivery, payable on delivery. We'll confirm dispatch on WhatsApp. It's made to order: to cancel, email us within 2 hours, before printing starts.</div></div>`;
+  if(orderStep==='addr')return `<div class="blk-h"><div><span class="eyebrow saffron">${KN} · delivery</span><h3>Where should we deliver ${nm}'s kit?</h3></div><span class="chip">${esc(order.size)} collar · ${P}</span></div>
    <div class="grid2"><div class="fld"><label for="oa1">Name</label><input class="inp" id="oa1" value="${esc(S.oName)}" autocomplete="name"></div><div class="fld"><label for="oa2">Mobile</label><div class="pfx"><span>+91</span><input class="inp" id="oa2" inputmode="numeric" maxlength="10" value="${esc(S.oMobile)}" autocomplete="tel-national"></div></div></div>
    <div class="fld"><label for="oa3">Address</label><input class="inp" id="oa3" value="${esc([S.oHouse,S.oLocality].filter(Boolean).join(', '))}" autocomplete="street-address"></div>
    <div class="grid3"><div class="fld"><label for="oa4">City</label><input class="inp" id="oa4" value="${esc(S.oCity)}"></div><div class="fld"><label for="oa5">State</label><input class="inp" id="oa5" value="${esc(S.oState)}"></div><div class="fld"><label for="oa6">PIN</label><input class="inp" id="oa6" inputmode="numeric" maxlength="6" value="${esc(S.oPin)}"></div></div>
-   <div class="kit-total"><span>Safety kit (${esc(order.size)} collar)</span><span>${P}</span><span>Delivery</span><span class="free">Included</span><b id="oTotLbl">${order.pay==='cod'?'Total, pay on delivery':'Total, pay now'}</b><b>${P}</b></div>
-   <div class="fld"><span class="lb">How would you like to pay?</span><div class="paychoice" role="group" aria-label="Payment method">
+   <div class="kit-total"><span>${KN} (${esc(order.size)} collar)</span><span>${P}</span><span>Delivery</span><span class="free">Included</span><b id="oTotLbl">${order.pay==='cod'?'Total, pay on delivery':'Total, pay now'}</b><b>${P}</b></div>
+   ${K.cod?`<div class="fld"><span class="lb">How would you like to pay?</span><div class="paychoice" role="group" aria-label="Payment method">
      <button type="button" class="choice" data-pay="online" aria-pressed="${order.pay!=='cod'}">Pay online now<small>UPI, cards, netbanking or wallets · secured by Razorpay</small></button>
-     <button type="button" class="choice" data-pay="cod" aria-pressed="${order.pay==='cod'}">Cash on delivery<small>Pay cash or UPI to the courier</small></button></div></div>
+     <button type="button" class="choice" data-pay="cod" aria-pressed="${order.pay==='cod'}">Cash on delivery<small>Pay cash or UPI to the courier</small></button></div></div>`:`<p class="hint">Pay online with UPI, cards, netbanking or wallets, secured by Razorpay. Cash on delivery is available for the ₹1,000 kit.</p>`}
    <span class="errm" id="oErr"></span>
    <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-ghost" type="button" id="oBack">Back</button><button class="btn btn-saffron" type="button" id="oPlace">${placeLabel()}</button></div><p class="hint">Made to order for ${nm}: it can be cancelled only before printing starts (usually within 2 hours), and personalised items can't be returned for a change of mind. By placing the order you agree to our <a href="/refund-policy/" target="_blank" rel="noopener">Returns &amp; Refund Policy</a>.</p>`;
-  return `<div class="kit"><div class="kit-art">${kitArt(S.name)}<span class="kit-badge">${P}<small>incl. delivery</small></span></div>
-   <div class="kit-info"><span class="eyebrow saffron">${nm}'s safety kit</span><h3>Everything ${nm} needs to find the way home.</h3>${kitInfoHTML(nm)}
+  return `<div class="kit"><div class="kit-art">${kitArt(S.name)}${order.prod==='gps'?'<picture class="kit-gps"><source srcset="/assets/img/gps-tracker.webp" type="image/webp"><img src="/assets/img/gps-tracker.jpg" width="800" height="603" alt="4G GPS tracker on a collar"></picture>':''}<span class="kit-badge">${P}<small>incl. delivery</small></span></div>
+   <div class="kit-info"><span class="eyebrow saffron">${nm}'s safety kit</span><h3>${order.prod==='gps'?`Find ${nm} on the map, any time.`:`Everything ${nm} needs to find the way home.`}</h3>
+   <div class="kitpick" role="group" aria-label="Choose a kit">${Object.entries(KITS).map(([k,v])=>`<button type="button" class="choice" data-prod="${k}" aria-pressed="${order.prod===k}"><b>${inr(v.price)}</b>${k==='gps'?'Kit + 4G GPS tracker':'Safety kit'}<small>${k==='gps'?'Everything in the ₹1,000 kit, plus live location and safe-zone alerts':'QR tags, reflective collar, ID card, water bottle'}</small></button>`).join('')}</div>${kitInfoHTML(nm)}
    <div class="fld"><span class="lb">Collar size</span><div class="pills">${SIZES.map(([k,c])=>`<button type="button" class="pill" data-size="${k}" aria-pressed="${order.size===k}">${k} <small style="font-weight:600;opacity:.75">${c}</small></button>`).join('')}</div><span class="hint">Measure around ${nm}'s neck and add two fingers of space.</span></div>
-   <div class="kit-buy"><div><b>${P}</b><span>Including delivery · Pay online or on delivery</span></div><button class="btn btn-saffron kit-cta" type="button" id="oNext">Order the kit →</button></div></div></div>`}
+   <div class="kit-buy"><div><b>${P}</b><span>Including delivery · ${K.cod?'Pay online or on delivery':'Pay online'}</span></div><button class="btn btn-saffron kit-cta" type="button" id="oNext">Order the kit →</button></div></div></div>`}
 /* ---- Plan details (same facts as /insurance/) ---- */
 function insHTML(){const nm=esc(S.name);const I=window.INS;const P=v=>I?I.inr(v||0):'₹'+v;
   if(insStep==='done')return `<div class="blk-h"><div><span class="eyebrow" style="color:var(--green)">✓ Payment received</span><h3>${nm} is on the way to being insured</h3></div></div>
@@ -523,21 +553,21 @@ function bindResult(){
   $('#addAnother').onclick=()=>{order={prod:'kit',size:'M',pay:'online'};const keep={oName:S.oName,oMobile:S.oMobile,oEmail:S.oEmail,oHouse:S.oHouse,oLocality:S.oLocality,oCity:S.oCity,oState:S.oState,oPin:S.oPin};S={...blank(),...keep};MEM.photo='';MEM.docs=[];MEM.kycFiles=[];MEM.angles={};orderStep='';insStep='';step=0;view='steps';save();Q.removeAttribute('style');render()};
   setupDownload();bindOrder();bindIns();
 }
-function placeLabel(){const P=`₹${KIT_PRICE.toLocaleString('en-IN')}`;if(order.pay==='cod')return `Place order · ${P} on delivery`;return order.pending?`Try payment again · ${P}`:`Pay ${P} securely`}
+function placeLabel(){const P=inr(KP().price);if(order.pay==='cod')return `Place order · ${P} on delivery`;return order.pending?`Try payment again · ${P}`:`Pay ${P} securely`}
 /* ---- Razorpay Standard Checkout ---- */
 function loadCheckout(){return new Promise((res,rej)=>{if(window.Razorpay)return res();const old=document.getElementById('rzp-js');if(old)old.remove();const sc=document.createElement('script');sc.id='rzp-js';sc.src='https://checkout.razorpay.com/v1/checkout.js';sc.async=true;sc.onload=()=>window.Razorpay?res():rej(new Error('no Razorpay'));sc.onerror=()=>rej(new Error('load failed'));document.head.appendChild(sc)})}
-function paidDone(no,pid){(window.ipiTrack||function(){})('purchase',{transaction_id:no,value:1000,currency:'INR',payment_type:'online',items:[{item_id:'kit',item_name:'Safety kit',item_category:'Safety kit',price:1000,quantity:1}]});order.paid=true;order.paymentId=pid||'';order.no=no;order.pending='';orderStep='done';const b=$('#b-order');b.innerHTML=orderHTML();bindOrder();confetti(120);jump('order')}
+function paidDone(no,pid){(window.ipiTrack||function(){})('purchase',{transaction_id:no,value:KP().price,currency:'INR',payment_type:'online',items:[kitItem()]});order.paid=true;order.paymentId=pid||'';order.no=no;order.pending='';orderStep='done';const b=$('#b-order');b.innerHTML=orderHTML();bindOrder();confetti(120);jump('order')}
 // Instagram, Facebook and other in-app browsers can't show Razorpay's pop-up, so they use Razorpay's own payment page
 const IN_APP=/Instagram|FBAN|FBAV|FB_IAB|FBIOS|Snapchat|Line\/|LinkedInApp|; wv\)/i.test(navigator.userAgent||'');
-async function payOnline(no,useRedirect){(window.ipiTrack||function(){})('begin_checkout',{value:1000,currency:'INR',items:[{item_id:'kit',item_name:'Safety kit',item_category:'Safety kit',price:1000,quantity:1}]});
+async function payOnline(no,useRedirect){(window.ipiTrack||function(){})('begin_checkout',{value:KP().price,currency:'INR',items:[kitItem()]});
   const redirect=!!useRedirect||IN_APP;
   const errEl=()=>$('#oErr');
   const err=(t,offerRedirect)=>{const e=errEl();if(!e)return;e.textContent=t;if(offerRedirect){const bt=document.createElement('button');bt.type='button';bt.className='btn btn-blue btn-sm';bt.style.marginTop='10px';bt.style.display='flex';bt.textContent='Pay on Razorpay\'s secure page →';bt.onclick=()=>{e.textContent='';const p=$('#oPlace');if(p){p.disabled=true;p.textContent='Opening Razorpay…'}payOnline(no,true)};e.appendChild(bt)}};
   const reset=lbl=>{const p=$('#oPlace');if(p){p.disabled=false;p.textContent=lbl||placeLabel()}};
-  try{await loadCheckout()}catch(e){reset();err('Could not load the payment window. Check your internet and try again, or choose cash on delivery.');return}
+  try{await loadCheckout()}catch(e){reset();err('Could not load the payment window. Check your internet and try again'+(KP().cod?', or choose cash on delivery.':'.'));return}
   let o;
   try{o=await api('create-order',{order_no:no})}
-  catch(e){if(e.code==='already_paid'){paidDone(no,'');return}reset();err(e.error||'Could not start the payment. Please try again, or choose cash on delivery.');return}
+  catch(e){if(e.code==='already_paid'){paidDone(no,'');return}reset();err(e.error||'Could not start the payment. Please try again'+(KP().cod?', or choose cash on delivery.':'.'));return}
   let settled=false,openedAt=0;
   const opts={
     key:o.key_id,amount:o.amount,currency:o.currency,order_id:o.order_id,
@@ -547,17 +577,18 @@ async function payOnline(no,useRedirect){(window.ipiTrack||function(){})('begin_
       try{const v=await api('verify-payment',{razorpay_order_id:r.razorpay_order_id,razorpay_payment_id:r.razorpay_payment_id,razorpay_signature:r.razorpay_signature});paidDone(v.order_no||no,v.payment_id)}
       catch(e){reset('Payment not confirmed');err((e.error||'We could not confirm this payment.')+` Your order number is ${no}. Write to support@indiapetinsurance.com if money was deducted.`)}},
     modal:{ondismiss:()=>{if(settled)return;reset();
-      if(Date.now()-openedAt<3500)err('The payment window closed by itself. This happens in some browsers and apps. Try Razorpay\'s secure page instead, or choose cash on delivery.',true);
-      else err('Payment cancelled. Nothing was charged. You can try again, or switch to cash on delivery.',true)}}
+      if(Date.now()-openedAt<3500)err('The payment window closed by itself. This happens in some browsers and apps. Try Razorpay\'s secure page instead'+(KP().cod?', or choose cash on delivery.':'.'),true);
+      else err('Payment cancelled. Nothing was charged. You can try again'+(KP().cod?', or switch to cash on delivery.':'.'),true)}}
   };
   if(redirect){opts.callback_url=o.callback_url;opts.redirect=true;save()}
   let rzp;
   try{rzp=new window.Razorpay(opts)}catch(e){console.error('Razorpay init',e);reset();err('The payment window could not start.',true);return}
-  rzp.on('payment.failed',r=>{const d=(r&&r.error)||{};console.warn('Razorpay payment.failed',d);err('Payment failed'+(d.description?': '+d.description:'.')+' Try another method in the payment window, or close it and choose cash on delivery.')});
+  rzp.on('payment.failed',r=>{const d=(r&&r.error)||{};console.warn('Razorpay payment.failed',d);err('Payment failed'+(d.description?': '+d.description:'.')+' Try another method in the payment window'+(KP().cod?', or close it and choose cash on delivery.':'.'))});
   openedAt=Date.now();
   try{rzp.open()}catch(e){console.error('Razorpay open',e);reset();err('The payment window could not open.',true)}
   if(redirect){const p=$('#oPlace');if(p)p.textContent='Opening Razorpay…'}}
-function bindOrder(){const b=$('#b-order');
+function bindOrder(){const b=$('#b-order');if(!b)return;
+  b.querySelectorAll('[data-prod]').forEach(x=>x.onclick=()=>{if(order.prod===x.dataset.prod)return;order.prod=x.dataset.prod;order.pending='';if(!KP().cod)order.pay='online';(window.ipiTrack||function(){})('select_item',{item_list_name:'Safety kits',items:[kitItem()]});b.innerHTML=orderHTML();bindOrder();const f=b.querySelector(`[data-prod="${order.prod}"]`);if(f)f.focus({preventScroll:true})});
   b.querySelectorAll('[data-size]').forEach(x=>x.onclick=()=>{order.size=x.dataset.size;order.sizeSet=true;b.innerHTML=orderHTML();bindOrder()});
   b.querySelectorAll('[data-pay]').forEach(x=>x.onclick=()=>{order.pay=x.dataset.pay;b.querySelectorAll('[data-pay]').forEach(y=>y.setAttribute('aria-pressed',y===x));const p=$('#oPlace');if(p)p.textContent=placeLabel();const t=$('#oTotLbl');if(t)t.textContent=order.pay==='cod'?'Total, pay on delivery':'Total, pay now';const e=$('#oErr');if(e)e.textContent=''});
   const n=$('#oNext');if(n)n.onclick=()=>{orderStep='addr';b.innerHTML=orderHTML();bindOrder();jump('order')};
@@ -565,16 +596,16 @@ function bindOrder(){const b=$('#b-order');
   const pl=$('#oPlace');if(pl)pl.onclick=()=>{const m=$('#oa2').value.replace(/\D/g,''),p=$('#oa6').value.replace(/\D/g,''),a=$('#oa3').value,errEl=$('#oErr');
     if(!/^[6-9]\d{9}$/.test(m)){errEl.textContent='Enter a valid 10-digit mobile.';return}if(!/^\d{6}$/.test(p)){errEl.textContent='PIN codes are 6 digits.';return}if(!a.trim()){errEl.textContent='Add a delivery address.';return}
     errEl.textContent='';pl.disabled=true;pl.textContent=order.pay==='cod'?'Placing…':'Opening secure payment…';
-    const codDone=no=>{(window.ipiTrack||function(){})('purchase',{transaction_id:no,value:1000,currency:'INR',payment_type:'cod',items:[{item_id:'kit',item_name:'Safety kit',item_category:'Safety kit',price:1000,quantity:1}]});order.no=no;order.paid=false;order.pending='';orderStep='done';b.innerHTML=orderHTML();bindOrder();confetti(90);jump('order')};
+    const codDone=no=>{(window.ipiTrack||function(){})('purchase',{transaction_id:no,value:KP().price,currency:'INR',payment_type:'cod',items:[kitItem()]});order.no=no;order.paid=false;order.pending='';orderStep='done';b.innerHTML=orderHTML();bindOrder();confetti(90);jump('order')};
     const fail=e=>{pl.disabled=false;pl.textContent=placeLabel();errEl.textContent=e.error||'Could not place the order. Please try again.'};
-    if(!S.saved){if(order.pay==='cod'){codDone('ORD-'+(hash(S.idNo+Date.now())%90000+10000));return}fail({error:'Online payment needs your ID saved to an account. Choose cash on delivery, or make the ID again when you are online.'});return}
+    if(!S.saved){if(order.pay==='cod'){codDone('ORD-'+(hash(S.idNo+Date.now())%90000+10000));return}fail({error:(KP().cod?'Online payment needs your ID saved to an account. Choose cash on delivery, or make the ID again when you are online.':'Online payment needs your ID saved to an account. Make the ID again when you are online.')});return}
     if(order.pending){ // an earlier online attempt exists for this order
       if(order.pay==='cod'){api('order.php',{order_no:order.pending,payment:'cod'}).then(j=>j.payment==='paid'?paidDone(j.order_no,''):codDone(j.order_no)).catch(fail);return}
       payOnline(order.pending);return}
-    api('order.php',{id_no:S.idNo,product:'kit',size:order.size,name:$('#oa1').value,mobile:m,address:a,city:$('#oa4').value,state:$('#oa5').value,pin:p,payment:order.pay==='cod'?'cod':'online'})
+    api('order.php',{id_no:S.idNo,product:order.prod in KITS?order.prod:'kit',size:order.size,name:$('#oa1').value,mobile:m,address:a,city:$('#oa4').value,state:$('#oa5').value,pin:p,payment:order.pay==='cod'?'cod':'online'})
       .then(j=>{if(j.payment==='online'){order.pending=j.order_no;payOnline(j.order_no)}else codDone(j.order_no)})
       .catch(fail)}}
-function bindIns(){const b=$('#b-insure');const I=window.INS;const rer=()=>{b.innerHTML=insHTML();bindIns()};
+function bindIns(){const b=$('#b-insure');if(!b)return;const I=window.INS;const rer=()=>{b.innerHTML=insHTML();bindIns()};
   const box=$('#insB');
   if(box&&I){const lp=I.loadPick();const pet=I.petFromS(S);
     I.mount(box,{pet,locked:true,pick:ins.pick||(lp&&lp.pick),ctaLabel:()=>'Continue with this plan',onChange:st=>{ins.pick=I.availablePick(st.p,st.pick)},
@@ -638,15 +669,15 @@ async function renderPNG(){
   const lbl=(t,x,y)=>{c.fillStyle='rgba(255,255,255,.65)';c.font=`700 19px ${F}`;c.fillText(t.toUpperCase().split('').join(String.fromCharCode(8202)),x,y)};
   const val=(t,x,y,max,size=31)=>{c.fillStyle='#fff';c.font=`700 ${size}px ${F}`;let s=String(t);while(c.measureText(s).width>max&&s.length>3)s=s.slice(0,-2)+'…';c.fillText(s,x,y)};
   const header=(y)=>{c.fillStyle='#fff';rr(c,56,y+44,60,60,16);c.fill();c.fillStyle='#2457F5';c.font=`800 34px ${F}`;c.fillText('🐾',63,y+88);c.fillStyle='#fff';c.font=`800 33px ${F}`;c.fillText('IndiaPetInsurance.com',132,y+86);
-    const k=S.species==='cat'?'CAT ID':'DOG ID';c.font=`800 22px ${F}`;const kw=c.measureText(k).width+40;c.fillStyle='rgba(255,255,255,.14)';rr(c,W-56-kw,y+52,kw,44,22);c.fill();c.fillStyle='#fff';c.fillText(k,W-56-kw+20,y+82)};
+    const k=KIND_LABEL(S).toUpperCase();c.font=`800 22px ${F}`;const kw=c.measureText(k).width+40;c.fillStyle='rgba(255,255,255,.14)';rr(c,W-56-kw,y+52,kw,44,22);c.fill();c.fillStyle='#fff';c.fillText(k,W-56-kw+20,y+82)};
   // FRONT
   bg(0);header(0);
   c.save();rr(c,56,150,272,334,34);c.clip();const pg=c.createLinearGradient(56,150,328,484);pg.addColorStop(0,'#FFE7D3');pg.addColorStop(1,'#FFC9A3');c.fillStyle=pg;c.fillRect(56,150,272,334);
-  try{if(MEM.photo){const im=await loadImg(MEM.photo);const s=Math.max(272/im.width,334/im.height);c.drawImage(im,56+(272-im.width*s)/2,150+(334-im.height*s)/2,im.width*s,im.height*s)}else{const svg=portraitSVG(sp(),S.breed,'dl').replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="360" height="333" ');const im=await loadImg('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg));c.drawImage(im,56-44,150+18,360,333)}}catch(e){}
+  try{if(MEM.photo){const im=await loadImg(MEM.photo);const s=Math.max(272/im.width,334/im.height);c.drawImage(im,56+(272-im.width*s)/2,150+(334-im.height*s)/2,im.width*s,im.height*s)}else{const svg=portraitSVG(S.species,S.breed,'dl').replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="360" height="333" ');const im=await loadImg('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg));c.drawImage(im,56-44,150+18,360,333)}}catch(e){}
   c.restore();c.strokeStyle='rgba(255,255,255,.9)';c.lineWidth=6;rr(c,56,150,272,334,34);c.stroke();
   const X=374;c.fillStyle='#fff';c.font=`800 74px ${F}`;let n=S.name;while(c.measureText(n).width>W-X-56&&n.length>3)n=n.slice(0,-2)+'…';c.fillText(n,X,222);
-  lbl('Breed',X,268);val(S.breed,X,304,W-X-56);
-  lbl('Sex',X,350);val((S.gender==='m'?'Male':S.gender==='f'?'Female':'—')+(S.neutered==='yes'?(S.gender==='f'?' · Spayed':' · Neutered'):''),X,386,280);
+  lbl(isOther()?'Type':'Breed',X,268);val((S.breed==='Other'&&S.otherKind)||S.breed,X,304,W-X-56);
+  lbl('Sex',X,350);val((S.gender==='m'?'Male':S.gender==='f'?'Female':S.gender==='u'?'Not sure':'—')+(S.neutered==='yes'?(S.gender==='f'?' · Spayed':' · Neutered'):''),X,386,280);
   lbl('Age',X+300,350);val(ageText(S)||'—',X+300,386,280);
   lbl('ID No.',X,432);c.fillStyle='#fff';c.font=`700 31px ${M}`;c.fillText(S.idNo,X,468);
   // badges

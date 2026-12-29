@@ -79,7 +79,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
-<link rel="stylesheet" href="/assets/style.css?v=20">
+<link rel="stylesheet" href="/assets/style.css?v=21">
 </head>
 <?php
 $paw = '<svg width="22" height="22" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><ellipse cx="12" cy="16" rx="5" ry="4.2"/><circle cx="5.5" cy="10" r="2.2"/><circle cx="9.5" cy="6" r="2.2"/><circle cx="14.5" cy="6" r="2.2"/><circle cx="18.5" cy="10" r="2.2"/></svg>';
@@ -93,7 +93,7 @@ if ($pay === 'success') {
         $to = q("SELECT order_no, product, amount_paise FROM orders WHERE order_no = ? AND owner_id = ? AND payment_status = 'paid'", [(string)$_GET['order'], $me['id']])->fetch();
         if ($to) {
             $pr = (string)$to['product']; $val = (int)$to['amount_paise'] / 100;
-            [$iid, $inm, $cat] = $pr === PLAN_PRODUCT ? ['plan_12m', '12-month plan', 'Plan'] : (strpos($pr, INS_PRODUCT_PREFIX) === 0 ? ['insurance', 'Insurance', 'Insurance'] : ['kit', 'Safety kit', 'Safety kit']);
+            [$iid, $inm, $cat] = $pr === PLAN_PRODUCT ? ['plan_12m', '12-month plan', 'Plan'] : (strpos($pr, INS_PRODUCT_PREFIX) === 0 ? ['insurance', 'Insurance', 'Insurance'] : [(kit_info($pr)['key'] ?? 'kit'), (kit_info($pr)['name'] ?? 'Safety kit'), 'Safety kit']);
             $trk = '<div hidden data-trk-event="purchase" data-trk-params="' . e(json_encode(['transaction_id' => $to['order_no'], 'value' => $val, 'currency' => 'INR', 'payment_type' => 'online', 'items' => [['item_id' => $iid, 'item_name' => $inm, 'item_category' => $cat, 'price' => $val, 'quantity' => 1]]])) . '"></div>';
         }
     }
@@ -167,7 +167,7 @@ if (!$me):
   $orders = q("SELECT o.*, p.name AS pet FROM orders o JOIN pets p ON p.id = o.pet_id WHERE o.owner_id = ? AND NOT ((o.product = ? OR o.product LIKE 'ins:%') AND o.payment_status <> 'paid') ORDER BY o.id DESC", [$me['id'], PLAN_PRODUCT])->fetchAll();
   $quotes = q("SELECT x.*, p.name AS pet FROM quotes x JOIN pets p ON p.id = x.pet_id WHERE x.owner_id = ? AND x.status <> 'pending_payment' ORDER BY x.id DESC", [$me['id']])->fetchAll();
   $docsFor = function (int $pid): array { return q('SELECT id, kind, label, original_name, mime FROM documents WHERE pet_id = ? ORDER BY id', [$pid])->fetchAll(); };
-  $prodLabel = function (string $p): string { if (strpos($p, INS_PRODUCT_PREFIX) === 0) return 'Insurance ' . substr($p, strlen(INS_PRODUCT_PREFIX)); return $p === PLAN_PRODUCT ? '12-month renewal' : (strpos($p, 'kit:') === 0 ? 'Safety kit · collar ' . substr($p, 4) : (['card' => 'PVC card', 'tag' => 'Steel tag', 'combo' => 'Card + tag'][$p] ?? $p)); };
+  $prodLabel = function (string $p): string { if (strpos($p, INS_PRODUCT_PREFIX) === 0) return 'Insurance ' . substr($p, strlen(INS_PRODUCT_PREFIX)); return $p === PLAN_PRODUCT ? '12-month renewal' : (kit_info($p) ? kit_label($p) : (['card' => 'PVC card', 'tag' => 'Steel tag', 'combo' => 'Card + tag'][$p] ?? $p)); };
   $statusText = ['pending_payment' => 'Awaiting payment', 'new' => 'Order received', 'confirmed' => 'Confirmed · sent for printing', 'printed' => 'Printed', 'shipped' => 'Shipped', 'delivered' => 'Delivered', 'cancelled' => 'Cancelled', 'contacted' => 'Advisor in touch', 'quoted' => 'Quote sent', 'converted' => 'Policy issued', 'closed' => 'Closed', 'paid' => 'Paid · questionnaire needed', 'details_received' => 'Details received · applying'];
   $kindText = ['photo' => 'Photo', 'record' => 'Health record', 'kyc' => 'ID proof', 'angle' => 'Insurance photo'];
   $first = explode(' ', $me['name'])[0];
@@ -193,9 +193,10 @@ if (!$me):
     $until = pet_until($p); $act = pet_active($p); $left = (int)floor((strtotime($until) - time()) / 86400); $held = $p['status'] !== 'active'; ?>
     <article class="acct-pet">
       <div class="ap-top">
-        <div class="ap-ph"><?php if ($photo): ?><img src="/account/file.php?id=<?= (int)$photo ?>" alt="Photo of <?= e($p['name']) ?>"><?php else: ?><?= $p['species'] === 'cat' ? '🐱' : '🐶' ?><?php endif; ?></div>
+        <div class="ap-ph"><?php if ($photo): ?><img src="/account/file.php?id=<?= (int)$photo ?>" alt="Photo of <?= e($p['name']) ?>"><?php else: ?><?= ['cat' => '🐱', 'dog' => '🐶'][$p['species']] ?? '🐾' ?><?php endif; ?></div>
         <div style="min-width:0"><h2><?= e($p['name']) ?></h2><div class="ap-sub"><?= e($p['breed']) ?></div><div class="ap-id"><?= e($p['id_no']) ?></div></div>
       </div>
+      <?php $dogCat = in_array($p['species'], ['dog', 'cat'], true); ?>
       <div class="ap-plan <?= $held ? 'exp' : ($act ? ($left <= 30 ? 'warn' : 'ok') : 'exp') ?>">
         <div><?php if ($held): ?><b>On hold</b><span>Our team paused this ID. Write to support@indiapetinsurance.com.</span>
           <?php elseif ($act): ?><b>Active until <?= date('j M Y', strtotime($until)) ?></b><span><?= $left <= 30 ? $left . ' day' . ($left === 1 ? '' : 's') . ' left. Renew so the QR tag keeps working.' : 'QR profile, records and reminders are on.' ?></span>
@@ -206,12 +207,12 @@ if (!$me):
       <?php if ($act): ?>
       <div class="ap-acts">
         <button class="btn btn-blue btn-sm" type="button" data-pet="<?= e($p['id_no']) ?>" data-act="card">View &amp; download ID card</button>
-        <button class="btn btn-saffron btn-sm" type="button" data-pet="<?= e($p['id_no']) ?>" data-act="kit">Order <?= e($p['name']) ?>'s safety kit · ₹1,000</button>
-        <button class="btn btn-ghost btn-sm" type="button" data-pet="<?= e($p['id_no']) ?>" data-act="quote">Protect <?= e($p['name']) ?> now</button>
+        <?php if ($dogCat): ?><button class="btn btn-saffron btn-sm" type="button" data-pet="<?= e($p['id_no']) ?>" data-act="kit">Order <?= e($p['name']) ?>'s safety kit · from ₹1,000</button>
+        <button class="btn btn-ghost btn-sm" type="button" data-pet="<?= e($p['id_no']) ?>" data-act="quote">Protect <?= e($p['name']) ?> now</button><?php endif; ?>
         <a class="btn btn-ghost btn-sm" href="/p/<?= e($p['id_no']) ?>" target="_blank" rel="noopener">QR profile ↗</a>
       </div>
-      <?php else: ?>
-      <div class="ap-acts"><button class="btn btn-ghost btn-sm" type="button" data-pet="<?= e($p['id_no']) ?>" data-act="kit">Or order the safety kit · ₹1,000 (includes 12 months)</button></div>
+      <?php elseif ($dogCat): ?>
+      <div class="ap-acts"><button class="btn btn-ghost btn-sm" type="button" data-pet="<?= e($p['id_no']) ?>" data-act="kit">Or order a safety kit · from ₹1,000 (includes 12 months)</button></div>
       <?php endif; ?>
       <p class="hint" style="margin:0"><?= (int)$p['scan_count'] ?> QR scans<?= $p['last_scan_at'] ? ' · last on ' . date('j M Y', strtotime($p['last_scan_at'])) : '' ?> · made on <?= date('j M Y', strtotime($p['created_at'])) ?></p>
       <?php if ($act && $docs): ?><details class="ap-more"><summary>Files (<?= count($docs) ?>)</summary><ul class="ap-files"><?php foreach ($docs as $dd): ?><li><span><?= e($kindText[$dd['kind']] ?? $dd['kind']) ?> · <?= e($dd['original_name']) ?></span><span><a href="/account/file.php?id=<?= (int)$dd['id'] ?>" target="_blank" rel="noopener">Open</a> · <a href="/account/file.php?id=<?= (int)$dd['id'] ?>&amp;dl=1">Download</a></span></li><?php endforeach; ?></ul></details><?php endif; ?>
@@ -268,7 +269,7 @@ if (!$me):
   if ($a !== false && $b !== false) echo substr($home, $a, $b - $a);
 ?>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" defer></script>
-<script src="/assets/track.js?v=2" defer></script><script src="/assets/app.js?v=24" defer></script><script src="/assets/ins.js?v=5" defer></script><script src="/assets/nav.js?v=3" defer></script><script src="/assets/account.js?v=2" defer></script>
+<script src="/assets/track.js?v=2" defer></script><script src="/assets/app.js?v=25" defer></script><script src="/assets/ins.js?v=5" defer></script><script src="/assets/nav.js?v=3" defer></script><script src="/assets/account.js?v=2" defer></script>
 </body>
 <?php endif; ?>
 </html>

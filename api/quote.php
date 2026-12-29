@@ -43,6 +43,7 @@ if ($errors) fail('Please check the highlighted answers.', 422, ['fields' => $er
 if ($ill === 'Yes') fail('The insurer can\'t cover a pet who is ill or on treatment right now. Please apply once the treatment is over and your vet says ' . $petName . ' is well.', 422, ['code' => 'not_eligible', 'fields' => ['ill' => 'Apply once the treatment is over.']]);
 if ($vacc === 'No' || strtotime($vaccDate) < strtotime('-13 months')) fail('The insurer needs ' . $petName . '\'s vaccinations to be up to date (within the last 12 months). Please vaccinate first, then apply.', 422, ['code' => 'not_eligible', 'fields' => ['vacc' => 'Vaccinate first, then apply.']]);
 
+if (!in_array((string)$pet['species'], ['dog', 'cat'], true)) fail('Insurance is for dogs and cats for now.', 422, ['code' => 'not_for_species']);
 $pick = is_array($d['pick'] ?? null) ? array_slice($d['pick'], 0, 8, true) : [];
 $pd = json_decode((string)$pet['data'], true) ?: [];
 $age = ins_age(['dobMode' => 'dob', 'dob' => $petDob]);   // price by the date of birth given here

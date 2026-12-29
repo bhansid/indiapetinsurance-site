@@ -165,6 +165,21 @@ function pet_for_request(string $idNo): ?array {
 const FREE_MONTHS = 3;
 const PLAN_PRICE = 299;            // ₹ for 12 months
 const PLAN_PRODUCT = 'plan:12m';   // orders.product for a renewal
+/* Kits. orders.product = '<prefix>:<collar size>'. Both include 12 months of the account. */
+const KITS = [
+    'kit' => ['name' => 'Safety kit',          'price' => 1000, 'cod' => true],
+    'gps' => ['name' => 'Safety kit + 4G GPS', 'price' => 4500, 'cod' => false], // online payment only
+];
+/** ['key','name','price','cod','size'] for a kit product string, or null. */
+function kit_info(string $product): ?array {
+    $p = strpos($product, ':') === false ? [$product, ''] : explode(':', $product, 2);
+    if (!isset(KITS[$p[0]]) || $p[1] === '') return null;
+    return ['key' => $p[0], 'size' => $p[1]] + KITS[$p[0]];
+}
+function kit_label(string $product, bool $price = false): string {
+    $k = kit_info($product);
+    return $k ? $k['name'] . ' · collar ' . $k['size'] . ($price ? ' · ₹' . number_format($k['price']) : '') : $product;
+}
 const MIN_PASSWORD = 8;
 /** Date (Y-m-d H:i:s) until which this ID's QR profile and records work. */
 function pet_until(array $p): string {
@@ -185,7 +200,7 @@ function extend_pet(int $petId, int $months, string $why): string {
 }
 /** The safety kit includes 12 months. Given once per order (when paid online, or when a COD order is delivered). */
 function grant_kit_plan(int $orderId): void {
-    $st = db()->prepare("UPDATE orders SET plan_granted = 1 WHERE id = ? AND plan_granted = 0 AND product LIKE 'kit:%'");
+    $st = db()->prepare("UPDATE orders SET plan_granted = 1 WHERE id = ? AND plan_granted = 0 AND (product LIKE 'kit:%' OR product LIKE 'gps:%')");
     $st->execute([$orderId]);
     if ($st->rowCount() !== 1) return;
     $o = db()->prepare('SELECT pet_id, order_no FROM orders WHERE id = ?'); $o->execute([$orderId]); $o = $o->fetch();

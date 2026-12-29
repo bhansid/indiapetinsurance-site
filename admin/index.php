@@ -44,7 +44,7 @@ function pay_pill(array $r): string {
 function mask_secret(string $v): string { return $v === '' ? '' : str_repeat('•', 8) . substr($v, -4); }
 const QUOTE_STATUS = ['pending_payment', 'paid', 'details_received', 'new', 'contacted', 'quoted', 'converted', 'closed'];
 const PRODUCTS = ['card' => 'PVC card', 'tag' => 'Steel tag', 'combo' => 'Card + tag'];
-function product_label(string $p): string { if (strpos($p, INS_PRODUCT_PREFIX) === 0) return 'Insurance ' . substr($p, strlen(INS_PRODUCT_PREFIX)); if ($p === PLAN_PRODUCT) return '12-month renewal · ₹' . PLAN_PRICE; if (strpos($p, 'kit:') === 0) return 'Safety kit · collar ' . substr($p, 4) . ' · ₹1,000'; return PRODUCTS[$p] ?? $p; }
+function product_label(string $p): string { if (strpos($p, INS_PRODUCT_PREFIX) === 0) return 'Insurance ' . substr($p, strlen(INS_PRODUCT_PREFIX)); if ($p === PLAN_PRODUCT) return '12-month renewal · ₹' . PLAN_PRICE; if (kit_info($p)) return kit_label($p, true); return PRODUCTS[$p] ?? $p; }
 function pet_source(string $json): string { $d = json_decode($json, true) ?: []; return (string)($d['src'] ?? ''); }
 
 /* ---------------- Login / logout ---------------- */
@@ -331,14 +331,14 @@ case 'pets':
     $qq = trim((string)($_GET['q'] ?? '')); $sp = $_GET['sp'] ?? ''; $stt = $_GET['st'] ?? '';
     $where = ['1=1']; $args = [];
     if ($qq !== '') { $where[] = '(p.name LIKE ? OR p.id_no LIKE ? OR u.mobile LIKE ? OR u.name LIKE ? OR p.breed LIKE ? OR p.city LIKE ?)'; $l = "%$qq%"; array_push($args, $l, $l, $l, $l, $l, $l); }
-    if (in_array($sp, ['dog', 'cat'], true)) { $where[] = 'p.species = ?'; $args[] = $sp; }
+    if (in_array($sp, ['dog', 'cat', 'other'], true)) { $where[] = 'p.species = ?'; $args[] = $sp; }
     if (in_array($stt, ['active', 'flagged', 'disabled'], true)) { $where[] = 'p.status = ?'; $args[] = $stt; }
     $w = implode(' AND ', $where);
     $total = (int)q("SELECT COUNT(*) FROM pets p JOIN users u ON u.id = p.owner_id WHERE $w", $args)->fetchColumn();
     $rows = q("SELECT p.*, u.name AS owner, u.mobile FROM pets p JOIN users u ON u.id = p.owner_id WHERE $w ORDER BY p.id DESC LIMIT $per OFFSET $off", $args)->fetchAll();
     ?>
     <div class="head"><div><h1>Dog &amp; cat IDs</h1><p class="muted"><?= $total ?> found</p></div><?php if (can('export')): ?><a class="btn ghost" href="/admin/?p=export&t=pets">Export CSV</a><?php endif; ?></div>
-    <form class="filters" method="get"><input type="hidden" name="p" value="pets"><input name="q" value="<?= e($qq) ?>" placeholder="Search name, ID, mobile, breed, city"><select name="sp"><option value="">Dogs and cats</option><option value="dog" <?= $sp === 'dog' ? 'selected' : '' ?>>Dogs</option><option value="cat" <?= $sp === 'cat' ? 'selected' : '' ?>>Cats</option></select><select name="st"><option value="">Any status</option><?php foreach (['active', 'flagged', 'disabled'] as $s): ?><option <?= $stt === $s ? 'selected' : '' ?>><?= $s ?></option><?php endforeach; ?></select><button class="btn">Search</button></form>
+    <form class="filters" method="get"><input type="hidden" name="p" value="pets"><input name="q" value="<?= e($qq) ?>" placeholder="Search name, ID, mobile, breed, city"><select name="sp"><option value="">All pets</option><option value="dog" <?= $sp === 'dog' ? 'selected' : '' ?>>Dogs</option><option value="cat" <?= $sp === 'cat' ? 'selected' : '' ?>>Cats</option><option value="other" <?= $sp === 'other' ? 'selected' : '' ?>>Other pets</option></select><select name="st"><option value="">Any status</option><?php foreach (['active', 'flagged', 'disabled'] as $s): ?><option <?= $stt === $s ? 'selected' : '' ?>><?= $s ?></option><?php endforeach; ?></select><button class="btn">Search</button></form>
     <div class="card"><div class="tbl-wrap"><table><tr><th>ID number</th><th>Name</th><th>Breed</th><th>Owner</th><th>Mobile</th><th>City</th><th>Came from</th><th>Scans</th><th>Status</th><th>Plan until</th><th>Created</th></tr>
     <?php foreach ($rows as $p): ?><tr><td class="mono nowrap"><a href="/admin/?p=pet&id=<?= (int)$p['id'] ?>"><?= e($p['id_no']) ?></a></td><td><b><?= e($p['name']) ?></b> <span class="muted small"><?= $p['species'] ?></span></td><td><?= e($p['breed']) ?></td><td><?= e($p['owner']) ?></td><td class="nowrap"><?= e($p['mobile']) ?></td><td><?= e($p['city']) ?></td><td class="small"><?= e(pet_source($p['data'])) ?: '<span class="muted">—</span>' ?></td><td><?= (int)$p['scan_count'] ?></td><td><?= pill($p['status']) ?></td><td class="nowrap"><?= pet_active($p) ? '' : '<span class="pill bad">Expired</span> ' ?><?= date('j M Y', strtotime(pet_until($p))) ?></td><td class="nowrap"><?= fmt_dt($p['created_at']) ?></td></tr><?php endforeach; ?>
     <?php if (!$rows): ?><tr><td colspan="10" class="muted">No IDs yet.</td></tr><?php endif; ?></table></div>

@@ -21,18 +21,20 @@ $d = json_decode((string)($_POST['data'] ?? ''), true);
 if (!is_array($d)) fail('Missing form data.');
 
 $errors = [];
-$species = in_array($d['species'] ?? '', ['dog', 'cat'], true) ? $d['species'] : '';
+$species = in_array($d['species'] ?? '', ['dog', 'cat', 'other'], true) ? $d['species'] : '';
 $name = str_field($d, 'name', 40);
 $breed = str_field($d, 'breed', 80);
-$gender = yn($d, 'gender', ['m', 'f']);
+$gender = yn($d, 'gender', $species === 'other' ? ['m', 'f', 'u'] : ['m', 'f']);
+// Other pets: 'Other' plus a typed kind becomes the kind itself (e.g. Tortoise)
+if ($species === 'other' && $breed === 'Other' && str_field($d, 'otherKind', 40) !== '') $breed = str_field($d, 'otherKind', 40);
 $oName = str_field($d, 'oName', 120);
 $oMobile = clean_mobile($d['oMobile'] ?? '');
 $oEmail = strtolower(str_field($d, 'oEmail', 190));
 $oPin = preg_replace('/\D/', '', (string)($d['oPin'] ?? ''));
 $state = str_field($d, 'oState', 80);
-if (!$species) $errors['species'] = 'Choose dog or cat.';
+if (!$species) $errors['species'] = 'Choose dog, cat or other pet.';
 if ($name === '') $errors['name'] = 'Add a name.';
-if ($breed === '') $errors['breed'] = 'Choose a breed.';
+if ($breed === '') $errors['breed'] = $species === 'other' ? 'Choose what kind of pet.' : 'Choose a breed.';
 if (!$gender) $errors['gender'] = 'Choose male or female.';
 if ($oName === '') $errors['oName'] = 'Add your name.';
 if (!valid_mobile($oMobile)) $errors['oMobile'] = 'Enter a valid 10-digit mobile.';
@@ -84,7 +86,7 @@ $ownerKey = bin2hex(random_bytes(24));
 // Keep a clean copy of every wizard field.
 $allowed = ['species','name','breed','gender','neutered','dobMode','dob','ageY','ageM','weight','colour','marks','lic','licNo','licAuth','kci','kciNo','chip','chipNo',
   'records','rabies','core','deworm','conditions','meds','clinicNone','clinic','clinicArea','doctor','doctorPh','cOwner','cOwnerPh','clinicPh',
-  'oName','oMobile','oEmail','oHouse','oLocality','oCity','oState','oPin','eName','eMobile','pubPhone','pubAddr','pubVet','pubAllergy','cTerms','cWa','cMkt','src','entry','photoCheck'];
+  'oName','oMobile','oEmail','oHouse','oLocality','oCity','oState','oPin','eName','eMobile','pubPhone','pubAddr','pubVet','pubAllergy','cTerms','cWa','cMkt','src','entry','photoCheck','otherKind'];
 $clean = [];
 foreach ($allowed as $k) { if (array_key_exists($k, $d)) $clean[$k] = is_bool($d[$k]) ? $d[$k] : mb_substr(trim((string)$d[$k]), 0, 200); }
 $clean['oMobile'] = $oMobile;
@@ -111,7 +113,7 @@ try {
     fail($ex instanceof RuntimeException ? $ex->getMessage() : 'Something went wrong while saving. Please try again.', 500);
 }
 
-$photoNote = ['ok' => 'checked ✓', 'manual' => 'NEEDS REVIEW (AI found no ' . $species . ')'][(string)($clean['photoCheck'] ?? '')] ?? 'not checked';
+$photoNote = ['ok' => 'checked ✓', 'manual' => 'NEEDS REVIEW (' . ($species === 'other' ? 'other pet, photo not checked by AI' : 'AI found no ' . $species) . ')'][(string)($clean['photoCheck'] ?? '')] ?? 'not checked';
 if (!empty($d['cWa']) || !empty($d['cMkt'])) log_activity($user['id'], 'whatsapp_consent', '+91 ' . $oMobile . ' · updates: ' . (!empty($d['cWa']) ? 'yes' : 'no') . ' · offers: ' . (!empty($d['cMkt']) ? 'yes' : 'no') . ' · ' . $idNo);
 if (!empty($d['cMkt'])) { $pdo->prepare('UPDATE users SET marketing = 1 WHERE id = ?')->execute([$user['id']]); }
 if ($newAccount) { notify('owner_signup', 'New owner: ' . $oName, '+91 ' . $oMobile . ($oEmail ? ' · ' . $oEmail : ''), 'users', $user['id']); }

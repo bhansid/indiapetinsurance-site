@@ -24,7 +24,7 @@ if ($o['payment_status'] === 'paid') fail('This order is already paid.', 409, ['
 if ($o['payment_method'] !== 'online') fail('This order is set to cash on delivery.', 400);
 $isPlan = $o['product'] === PLAN_PRODUCT;
 $isIns = strpos((string)$o['product'], INS_PRODUCT_PREFIX) === 0;
-$what = $isPlan ? '12 months for ' . $o['pet'] . ' (ID ' . $o['id_no'] . ')' : ($isIns ? 'Pet insurance for ' . $o['pet'] . ' (' . substr((string)$o['product'], 4) . ')' : 'Safety kit for ' . $o['pet'] . ' (collar ' . substr((string)$o['product'], 4) . ')');
+$what = $isPlan ? '12 months for ' . $o['pet'] . ' (ID ' . $o['id_no'] . ')' : ($isIns ? 'Pet insurance for ' . $o['pet'] . ' (' . substr((string)$o['product'], 4) . ')' : (kit_info((string)$o['product'])['name'] ?? 'Safety kit') . ' for ' . $o['pet'] . ' (collar ' . (kit_info((string)$o['product'])['size'] ?? '') . ')');
 
 $amount = (int)$o['amount_paise'];
 if ($amount < RZP_MIN_PAISE) fail('Amount must be at least ₹1.', 400);
@@ -40,7 +40,7 @@ if ($rzpOrderId === '') {
         'amount' => $amount,
         'currency' => $currency,
         'receipt' => $o['order_no'],
-        'notes' => ['order_no' => $o['order_no'], 'id_no' => $o['id_no'], 'pet' => $o['pet'], 'item' => $isPlan ? 'Renewal 12 months' : ($isIns ? 'Insurance ' . substr((string)$o['product'], 4) : 'Safety kit ' . substr((string)$o['product'], 4))],
+        'notes' => ['order_no' => $o['order_no'], 'id_no' => $o['id_no'], 'pet' => $o['pet'], 'item' => $isPlan ? 'Renewal 12 months' : ($isIns ? 'Insurance ' . substr((string)$o['product'], 4) : kit_label((string)$o['product']))],
     ]);
     if ($status === 401) { error_log('razorpay create order: authentication failed'); fail('Payment gateway authentication failed. Please choose cash on delivery or try later.', 401, ['code' => 'gateway_auth']); }
     if ($status < 200 || $status >= 300 || empty($res['id'])) {

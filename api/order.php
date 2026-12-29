@@ -1,7 +1,7 @@
 <?php
 /**
  * Safety kit order for an ID the visitor holds (logged in, or the ID's private key in X-Pet-Key). JSON body.
- *   New order:      {id_no, product:'kit', size, name, mobile, address, city, state, pin, payment:'online'|'cod'}
+ *   New order:      {id_no, product:'kit'|'gps', size, name, mobile, address, city, state, pin, payment:'online'|'cod'}
  *   Switch to COD:  {order_no, payment:'cod'}   (for an online order that was never paid)
  * Online orders start as 'pending_payment' and become 'new' when Razorpay confirms payment.
  */
@@ -11,8 +11,8 @@ require_installed_api();
 require_ajax_post();
 if (rate_limited('order', 20, 3600)) fail('Too many orders. Please try again later.', 429);
 
-// Current product: the safety kit (2 QR tags, reflective collar, PVC card, one-press water bottle), ₹1,000 incl. delivery
-const KIT_PRICE = 1000;
+// Products (see KITS in bootstrap): 'kit' = 2 QR tags, reflective collar, PVC card, water bottle (₹1,000 incl. delivery);
+// 'gps' = everything in the kit + a 4G GPS tracker (₹4,500, online payment only)
 $d = body_json();
 $payment = ($d['payment'] ?? 'cod') === 'online' ? 'online' : 'cod';
 
@@ -24,10 +24,13 @@ if (!empty($d['order_no'])) {
     if (!$o || !pet_for_request((string)$o['id_no'])) fail('Order not found.', 404);
     if ($o['payment_status'] === 'paid') json_out(['ok' => true, 'order_no' => $o['order_no'], 'payment' => 'paid']);
     if ($payment !== 'cod') fail('Unsupported change.', 400);
+    $k = kit_info((string)$o['product']);
+    if (!$k) fail('Unsupported change.', 400);
+    if (!$k['cod']) fail('The ' . $k['name'] . ' is paid online only.', 400, ['code' => 'online_only']);
     db()->prepare("UPDATE orders SET payment_method = 'cod', payment_status = 'cod', status = CASE WHEN status = 'pending_payment' THEN 'new' ELSE status END, updated_at = ? WHERE id = ?")->execute([now(), $o['id']]);
-    notify('order_new', 'New kit order ' . $o['order_no'] . ' for ' . $o['pet'] . ' · ₹' . number_format(KIT_PRICE) . ' COD', 'Switched from online payment · Collar ' . substr((string)$o['product'], 4) . ' · ' . $o['ship_name'] . ' · +91 ' . $o['ship_mobile'] . ' · ' . $o['ship_address'] . ', ' . $o['ship_city'] . ' ' . $o['ship_pin'], 'orders', (int)$o['id']);
+    notify('order_new', 'New order ' . $o['order_no'] . ' for ' . $o['pet'] . ' · ' . $k['name'] . ' · ₹' . number_format($k['price']) . ' COD', 'Switched from online payment · Collar ' . $k['size'] . ' · ' . $o['ship_name'] . ' · +91 ' . $o['ship_mobile'] . ' · ' . $o['ship_address'] . ', ' . $o['ship_city'] . ' ' . $o['ship_pin'], 'orders', (int)$o['id']);
     log_activity((int)$o['owner_id'], 'order_cod', $o['order_no']);
-    json_out(['ok' => true, 'order_no' => $o['order_no'], 'payment' => 'cod', 'amount' => KIT_PRICE]);
+    json_out(['ok' => true, 'order_no' => $o['order_no'], 'payment' => 'cod', 'amount' => $k['price']]);
 }
 
 $pet = pet_for_request(str_field($d, 'id_no', 32));
@@ -35,7 +38,11 @@ if (!$pet) fail('We could not find this ID on this device. Please create it agai
 $u = ['id' => (int)$pet['owner_id']];
 
 $size = in_array($d['size'] ?? '', ['S', 'M', 'L', 'XL'], true) ? $d['size'] : '';
-$product = ($d['product'] ?? '') === 'kit' && $size ? 'kit:' . $size : '';
+$key = in_array($d['product'] ?? '', array_keys(KITS), true) ? $d['product'] : '';
+$product = $key && $size ? $key . ':' . $size : '';
+$kit = $product ? kit_info($product) : null;
+if ($kit && $payment === 'cod' && !$kit['cod']) fail('The ' . $kit['name'] . ' is paid online only.', 422, ['code' => 'online_only']);
+if (!in_array($pet['species'], ['dog', 'cat'], true)) fail('The kit is for dogs and cats for now.', 422, ['code' => 'not_for_species']);
 $mobile = clean_mobile($d['mobile'] ?? '');
 $pin = preg_replace('/\D/', '', (string)($d['pin'] ?? ''));
 $fields = [];
@@ -50,11 +57,11 @@ $no = unique_code('orders', 'order_no', fn() => 'ORD-' . date('ymd') . '-' . ran
 $status = $payment === 'online' ? 'pending_payment' : 'new';
 $payStatus = $payment === 'online' ? 'pending' : 'cod';
 db()->prepare('INSERT INTO orders (order_no, pet_id, owner_id, product, ship_name, ship_mobile, ship_address, ship_city, ship_state, ship_pin, status, payment_method, payment_status, amount_paise, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
-  ->execute([$no, $pet['id'], $u['id'], $product, str_field($d, 'name'), $mobile, str_field($d, 'address', 255), str_field($d, 'city', 80), str_field($d, 'state', 80), $pin, $status, $payment, $payStatus, KIT_PRICE * 100, now(), now()]);
+  ->execute([$no, $pet['id'], $u['id'], $product, str_field($d, 'name'), $mobile, str_field($d, 'address', 255), str_field($d, 'city', 80), str_field($d, 'state', 80), $pin, $status, $payment, $payStatus, $kit['price'] * 100, now(), now()]);
 $oid = (int)db()->lastInsertId();
 // Online orders are announced to the admin panel once they are paid (see lib/razorpay.php)
 if ($payment === 'cod') {
-    notify('order_new', 'New kit order ' . $no . ' for ' . $pet['name'] . ' · ₹' . number_format(KIT_PRICE) . ' COD', 'Collar ' . $size . ' · ' . str_field($d, 'name') . ' · +91 ' . $mobile . ' · ' . str_field($d, 'address', 255) . ', ' . str_field($d, 'city', 80) . ' ' . $pin, 'orders', $oid);
+    notify('order_new', 'New order ' . $no . ' for ' . $pet['name'] . ' · ' . $kit['name'] . ' · ₹' . number_format($kit['price']) . ' COD', 'Collar ' . $size . ' · ' . str_field($d, 'name') . ' · +91 ' . $mobile . ' · ' . str_field($d, 'address', 255) . ', ' . str_field($d, 'city', 80) . ' ' . $pin, 'orders', $oid);
 }
 log_activity((int)$u['id'], 'order_new', $no . ' ' . $payment);
-json_out(['ok' => true, 'order_no' => $no, 'amount' => KIT_PRICE, 'payment' => $payment]);
+json_out(['ok' => true, 'order_no' => $no, 'amount' => $kit['price'], 'product' => $key, 'payment' => $payment]);

@@ -60,7 +60,7 @@ http_response_code($p ? 200 : 404);
   <?php else: ?>
     <div class="found-head">
       <?php if ($hasPhoto): ?><img src="/p.php?id=<?= e($p['id_no']) ?>&photo=1" alt="Photo of <?= e($p['name']) ?>"><?php endif; ?>
-      <div><span class="pill ok">Found pet profile</span><h1>Hi, I'm <?= e($p['name']) ?>!</h1><p class="muted"><?= e($p['breed']) ?> · <?= $p['gender'] === 'f' ? 'Female' : 'Male' ?><?= !empty($d['colour']) ? ' · ' . e($d['colour']) : '' ?></p></div>
+      <div><span class="pill ok">Found pet profile</span><h1>Hi, I'm <?= e($p['name']) ?>!</h1><p class="muted"><?= e($p['breed']) ?> · <?= ['f' => 'Female', 'm' => 'Male', 'u' => 'Sex not known'][$p['gender'] ?? ''] ?? '' ?><?= !empty($d['colour']) ? ' · ' . e($d['colour']) : '' ?></p></div>
     </div>
     <?php if ($demo): ?>
       <div class="alert">This is a sample profile. On a real tag, the buttons below call or WhatsApp the owner straight away.</div>
