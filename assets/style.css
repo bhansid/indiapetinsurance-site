@@ -867,3 +867,4 @@ nav.top .logo{min-height:44px}
 .nf h1{font-size:clamp(2rem,5vw,3.2rem)}
 .nf-links{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
 @media (max-width:600px){.nf-links{display:grid}.nf-links .btn{width:100%}.ap-acts{display:grid}.ap-acts .btn{width:100%;white-space:normal}}
+.kit-item img.kit-photo{object-fit:cover;border-radius:14px;background:#fff}
