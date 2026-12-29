@@ -59,7 +59,7 @@ function db(): PDO {
         $pdo->exec("SET time_zone = '+05:30'");
     }
     // One-time upgrades after a deploy (marker file lives next to the uploads, outside the web root)
-    $marker = upload_dir() . '/.schema-v7';
+    $marker = upload_dir() . '/.schema-v8';
     if (!is_file($marker)) {
         require_once __DIR__ . '/schema.php';
         run_migrations($pdo);
@@ -217,6 +217,30 @@ function user_by_reset_token(string $token): ?array {
     $st->execute([hash('sha256', $token), now(), 'active']);
     return $st->fetch() ?: null;
 }
+/* ---------- Paid insurance ---------- */
+const INS_PRODUCT_PREFIX = 'ins:';   // orders.product = 'ins:' . quote_no
+/** Questionnaire link for a paid insurance request. A new token replaces any earlier one. */
+function ins_questionnaire_link(array $q): string {
+    $t = bin2hex(random_bytes(24));
+    db()->prepare('UPDATE quotes SET q_token_hash = ? WHERE id = ?')->execute([hash('sha256', $t), $q['id']]);
+    return site_url('account/insurance.php?q=' . rawurlencode((string)$q['quote_no']) . '&t=' . $t);
+}
+/** After payment: mark the request paid, email the questionnaire link, tell the team. */
+function ins_mark_paid(array $o, string $paymentId): void {
+    $no = substr((string)$o['product'], strlen(INS_PRODUCT_PREFIX));
+    $st = db()->prepare('SELECT q.*, p.name AS pet, u.name AS owner, u.email AS uemail FROM quotes q JOIN pets p ON p.id = q.pet_id JOIN users u ON u.id = q.owner_id WHERE q.quote_no = ?');
+    $st->execute([$no]); $q = $st->fetch();
+    if (!$q) return;
+    db()->prepare("UPDATE quotes SET status = 'paid', paid_at = ?, updated_at = ? WHERE id = ? AND status = 'pending_payment'")->execute([now(), now(), $q['id']]);
+    $link = ins_questionnaire_link($q);
+    $to = (string)($q['email'] ?: $q['uemail']);
+    if ($to !== '') send_mail($to, 'Next step for ' . $q['pet'] . "'s insurance: a few more details",
+        "Hi " . explode(' ', (string)($q['full_name'] ?: $q['owner']))[0] . ",\n\nThank you. We've received ₹" . number_format((int)$q['price']) . " for " . $q['pet'] . "'s insurance (request " . $q['quote_no'] . ").\n\n" .
+        "Next, please fill in a short questionnaire with " . $q['pet'] . "'s details and photos from 5 sides. The insurer needs these before issuing the policy:\n$link\n\n" .
+        "You can also open it any time from your account: " . site_url('account/') . "\n\nPlease complete it within 7 days. If the insurer declines the application, we refund everything you paid.\n\nIndiaPetInsurance.com");
+    notify('ins_paid', 'Insurance PAID ₹' . number_format((int)$q['price']) . ': ' . $q['pet'] . ' (' . $q['quote_no'] . ')', 'Payment ' . $paymentId . '. Waiting for the questionnaire.', 'quotes', (int)$q['id']);
+}
+
 function valid_password(string $pw): bool { return strlen($pw) >= MIN_PASSWORD && strlen($pw) <= 200; }
 
 function clean_mobile($m): string { $m = preg_replace('/\D/', '', (string)$m); if (strlen($m) === 12 && substr($m, 0, 2) === '91') $m = substr($m, 2); return $m; }

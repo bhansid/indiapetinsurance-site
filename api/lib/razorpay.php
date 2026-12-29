@@ -109,6 +109,13 @@ function mark_order_paid(string $rzpOrderId, string $rzpPaymentId, string $via):
         $o['payment_status'] = 'paid';
         return $o;
     }
+    if (strpos((string)$o['product'], INS_PRODUCT_PREFIX) === 0) {
+        $pdo->prepare("UPDATE orders SET status = 'delivered', updated_at = ? WHERE id = ?")->execute([now(), $o['id']]);
+        ins_mark_paid($o, $rzpPaymentId);
+        log_activity((int)$o['owner_id'], 'ins_paid', $o['order_no'] . ' ' . $rzpPaymentId . ' via ' . $via);
+        $o['payment_status'] = 'paid';
+        return $o;
+    }
     grant_kit_plan((int)$o['id']);
     notify('order_paid', 'Paid online ₹' . $rupees . ': kit order ' . $o['order_no'] . ' for ' . $o['pet'], 'Collar ' . substr((string)$o['product'], 4) . ' · ' . $o['ship_name'] . ' · +91 ' . $o['ship_mobile'] . ' · ' . $o['ship_address'] . ', ' . $o['ship_city'] . ' ' . $o['ship_pin'] . ' · ' . $rzpPaymentId . ' (' . $via . ')', 'orders', (int)$o['id']);
     log_activity((int)$o['owner_id'], 'order_paid', $o['order_no'] . ' ' . $rzpPaymentId . ' via ' . $via);

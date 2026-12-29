@@ -190,7 +190,7 @@ let step=0, goal='', flash='', errs={}, view='steps', otpSent=false;
 const wiz=$('#wiz'), Q=$('#wzQ');
 function firstIncomplete(){for(let i=0;i<STEPS.length;i++){if(Object.keys(validate(STEPS[i])).length)return i}return STEPS.length-1}
 function prefill(){const p=(ME&&ME.profile)||{},u=(ME&&ME.user)||{};return {oName:u.name||p.oName||'',oMobile:u.mobile||p.oMobile||'',oEmail:p.oEmail||'',oHouse:p.oHouse||'',oLocality:p.oLocality||'',oCity:p.oCity||'Jammu',oState:p.oState||'Jammu and Kashmir',oPin:p.oPin||'',eName:p.eName||'',eMobile:p.eMobile||''}}
-function resetFlow(){MEM.pw='';MEM.pwMode='';MEM.photo='';MEM.pcheck='';MEM.docs=[];MEM.kycFiles=[];MEM.angles={};orderStep='';insStep='';order={prod:'kit',size:'M',pay:'online'};ins={plan:'popular',ill:'',pre:''};step=0}
+function resetFlow(){MEM.pw='';MEM.pwMode='';MEM.photo='';MEM.pcheck='';MEM.docs=[];MEM.kycFiles=[];MEM.angles={};orderStep='';insStep='';order={prod:'kit',size:'M',pay:'online'};ins={plan:'popular',ill:'',pre:'',vacc:'',agree:false};step=0}
 function open(spc,g,fresh){load();if(fresh){S={...blank(),...prefill()};resetFlow();save()}goal=g||'';errs={};if(goal==='insure'&&!S.idNo)S.entry='insurance';else if(!S.name&&!S.idNo)S.entry=S.entry||'id';
   if(S.idNo&&S.cTerms){view='result'}else{view='steps';if(!S.name){if(spc)S.species=spc;step=0}else step=firstIncomplete()}
   wiz.hidden=false;document.body.classList.add('wiz-open');try{if(!(history.state&&history.state.ipiWiz))history.pushState({ipiWiz:1},'')}catch(e){}render();if(innerWidth>900)setTimeout(()=>{const f=Q.querySelector('input,button');f&&f.focus({preventScroll:true})},60)}
@@ -374,7 +374,7 @@ addEventListener('popstate',()=>{if(wiz.hidden)return;const sm=document.getEleme
   if(view==='steps'&&step>0){goBack();try{history.pushState({ipiWiz:1},'')}catch(e){}}else close()});{const bt=$('#wzBackTop');if(bt)bt.onclick=goBack}
 
 /* ================= RESULT ================= */
-let orderStep='', insStep='', order={prod:'kit',size:'M',pay:'online'}, ins={plan:'popular',ill:'',pre:''};
+let orderStep='', insStep='', order={prod:'kit',size:'M',pay:'online'}, ins={plan:'popular',ill:'',pre:'',vacc:'',agree:false};
 let busy=false;
 async function createID(){
   if(busy)return;busy=true;const nb=$('#wzNext');nb.disabled=true;nb.textContent='Creating ID…';
@@ -486,17 +486,27 @@ function orderHTML(){const nm=esc(S.name),P=`₹${KIT_PRICE.toLocaleString('en-I
    <div class="fld"><span class="lb">Collar size</span><div class="pills">${SIZES.map(([k,c])=>`<button type="button" class="pill" data-size="${k}" aria-pressed="${order.size===k}">${k} <small style="font-weight:600;opacity:.75">${c}</small></button>`).join('')}</div><span class="hint">Measure around ${nm}'s neck and add two fingers of space.</span></div>
    <div class="kit-buy"><div><b>${P}</b><span>Including delivery · Pay online or on delivery</span></div><button class="btn btn-saffron kit-cta" type="button" id="oNext">Order the kit →</button></div></div></div>`}
 /* ---- Plan details (same facts as /insurance/) ---- */
-function insHTML(){const nm=esc(S.name);const I=window.INS;
-  if(insStep==='done')return `<div class="blk-h"><div><span class="eyebrow">Insurance</span><h3>Request sent for ${nm}</h3></div></div><div class="done-msg">✓ Request ${esc(ins.no)}: ${esc(ins.planName||'Custom')} plan, ${I?I.inr(ins.price||0):'₹'+ins.price}/year. We'll check the details with our insurance partner and send ${nm}'s policy and a payment link on WhatsApp.</div><p class="hint">The insurer may ask for more photos or papers before issuing the policy.</p>`;
-  if(insStep==='docs'){const A=['Front','Back','Left','Right','Top'];return `<div class="blk-h"><div><span class="eyebrow">Insurance · step 2 of 2</span><h3>Photos for the insurer</h3></div></div>
-   <p class="hint">The insurer may ask for photos of ${nm} from 5 sides. Add them now to save time, or send them later on WhatsApp.</p>
-   <div class="angles">${A.map(a=>`<label class="angle ${MEM.angles[a]?'done':''}">${MEM.angles[a]?`<img src="${MEM.angles[a]}" alt="${a}">`:`+<br>${a}`}<input type="file" accept="image/*" data-angle="${a}" aria-label="${a} photo"></label>`).join('')}</div>
-   <div class="note">We'll ask for your PAN on WhatsApp, for the insurer's KYC. Nothing to pay yet.</div>
-   <div class="ins-acts"><button class="btn btn-ghost" type="button" id="iBack">Back</button><button class="btn btn-blue" type="button" id="iSend">Send my request</button></div>`}
+function insHTML(){const nm=esc(S.name);const I=window.INS;const P=v=>I?I.inr(v||0):'₹'+v;
+  if(insStep==='done')return `<div class="blk-h"><div><span class="eyebrow" style="color:var(--green)">✓ Payment received</span><h3>${nm} is on the way to being insured</h3></div></div>
+   <div class="done-msg">Request ${esc(ins.no)}: ${esc(ins.planName||'Custom')} plan, ${P(ins.price)}/year paid${ins.paymentId?` · Payment ID ${esc(ins.paymentId)}`:''}.</div>
+   <div class="ins-next"><b>Next: a short questionnaire</b><span>We've emailed a link to <b>${esc(ins.email||'')}</b>, and it's also in your account under Insurance. Add ${nm}'s details and 5 photos within 7 days so we can apply for the policy. If the insurer declines, we refund everything you paid.</span>
+   <a class="btn btn-blue" href="/account/insurance.php?q=${encodeURIComponent(ins.no||'')}">Fill in the questionnaire now</a></div>`;
+  if(insStep==='form'){const pill=(k,opts)=>`<div class="pills" role="radiogroup">${opts.map(v=>`<button type="button" class="pill" data-q="${k}" data-v="${v}" aria-pressed="${ins[k]===v}">${v}</button>`).join('')}</div>`;
+    const fe=k=>ins.errs&&ins.errs[k]?`<span class="errm">${esc(ins.errs[k])}</span>`:'';
+    return `<div class="blk-h"><div><span class="eyebrow">Insurance · step 2 of 2</span><h3>A few quick questions</h3></div></div>
+   <div class="ins-sum"><span>${esc(ins.planName||'Custom')} plan for ${nm}</span><b>${P(ins.price)}/year</b><button type="button" class="linkbtn" id="iBack">Change plan</button></div>
+   <div class="ins-q6">
+    <div class="fld"><span class="lb">Is ${nm} ill, injured or on treatment right now?</span>${pill('ill',['No','Yes'])}${fe('ill')}</div>
+    <div class="fld"><span class="lb">Any illness, injury or surgery in the last 12 months?</span>${pill('pre',['No','Yes'])}${fe('pre')}<span class="hint">Conditions from before the policy aren't covered. Telling us now avoids claim problems later.</span></div>
+    <div class="fld"><span class="lb">Are ${nm}'s vaccinations up to date?</span>${pill('vacc',['Yes','No','Not sure'])}${fe('vacc')}</div>
+    <div class="two"><div class="fld"><label for="iName">Your full name as on PAN</label><input class="inp" id="iName" autocomplete="name" value="${esc(ins.full_name!=null?ins.full_name:S.oName||'')}">${fe('full_name')}</div>
+     <div class="fld"><label for="iEmail">Email for the policy</label><input class="inp" id="iEmail" type="email" autocomplete="email" inputmode="email" value="${esc(ins.email!=null?ins.email:S.oEmail||'')}">${fe('email')}</div></div>
+    <label class="consent"><input type="checkbox" id="iAgree" ${ins.agree?'checked':''}> <span>These answers are true. I understand the insurer decides whether to accept ${nm}, and I get a full refund if they decline.</span></label>${fe('agree')}
+   </div>
+   <span class="errm" id="iErr" role="alert"></span>
+   <div class="ins-acts"><button class="btn btn-saffron" type="button" id="iPay">Pay ${P(ins.price)} securely</button></div>
+   <p class="hint">Paid securely with Razorpay. After payment we'll send a short questionnaire for ${nm}'s details and photos.</p>`}
   return `<div class="blk-h"><div><span class="eyebrow">Insurance · step 1 of 2</span><h3>Protect ${nm}</h3></div><span class="hint">Prices for ${nm}'s breed and age.</span></div>
-   <div class="ins-qs"><div class="fld"><span class="lb">Has ${nm} been ill or injured in the last 12 months?</span><div class="pills">${['No','Yes'].map(v=>`<button type="button" class="pill" data-ill="${v}" aria-pressed="${ins.ill===v}">${v}</button>`).join('')}</div></div>
-   <div class="fld"><span class="lb">Any ongoing condition?</span><div class="pills">${['No','Yes'].map(v=>`<button type="button" class="pill" data-pre="${v}" aria-pressed="${ins.pre===v}">${v}</button>`).join('')}</div><span class="hint">Conditions from before the policy aren't covered. Telling us now avoids claim problems later.</span></div></div>
-   <span class="errm" id="iErr"></span>
    <div id="insB"></div>`}
 function jump(k){const el=$('#b-'+k);el&&el.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'})}
 function bindResult(){
@@ -557,24 +567,41 @@ function bindOrder(){const b=$('#b-order');
     api('order.php',{id_no:S.idNo,product:'kit',size:order.size,name:$('#oa1').value,mobile:m,address:a,city:$('#oa4').value,state:$('#oa5').value,pin:p,payment:order.pay==='cod'?'cod':'online'})
       .then(j=>{if(j.payment==='online'){order.pending=j.order_no;payOnline(j.order_no)}else codDone(j.order_no)})
       .catch(fail)}}
-function bindIns(){const b=$('#b-insure');const I=window.INS;
-  ['ill','pre'].forEach(k=>b.querySelectorAll(`[data-${k}]`).forEach(x=>x.onclick=()=>{ins[k]=x.dataset[k];b.querySelectorAll(`[data-${k}]`).forEach(y=>y.setAttribute('aria-pressed',y===x));const e=$('#iErr');if(e)e.textContent=''}));
+function bindIns(){const b=$('#b-insure');const I=window.INS;const rer=()=>{b.innerHTML=insHTML();bindIns()};
   const box=$('#insB');
   if(box&&I){const lp=I.loadPick();const pet=I.petFromS(S);
     I.mount(box,{pet,locked:true,pick:ins.pick||(lp&&lp.pick),ctaLabel:()=>'Continue with this plan',onChange:st=>{ins.pick=I.availablePick(st.p,st.pick)},
-      onCta:x=>{ins.pick=x.pick;ins.plan=x.plan;ins.price=x.price;ins.planName=x.plan==='custom'?'Custom':I.PLANS[x.plan].name;
-        if(!ins.ill||!ins.pre){$('#iErr').textContent='Please answer both health questions above.';$('#iErr').scrollIntoView({behavior:reduce?'auto':'smooth',block:'center'});return}
-        insStep='docs';b.innerHTML=insHTML();bindIns();jump('insure')}})}
-  else if(box){box.innerHTML='<p class="hint">Loading plans…</p>';setTimeout(()=>{if(window.INS){b.innerHTML=insHTML();bindIns()}},800)}
-  const bk=$('#iBack');if(bk)bk.onclick=()=>{insStep='';b.innerHTML=insHTML();bindIns()};
-  b.querySelectorAll('[data-angle]').forEach(i=>i.addEventListener('change',()=>readImg(i.files[0],u=>{MEM.angles[i.dataset.angle]=u;b.innerHTML=insHTML();bindIns()})));
-  const s=$('#iSend');if(s)s.onclick=()=>{
-    const done=(no,price)=>{ins.no=no;if(price)ins.price=price;insStep='done';b.innerHTML=insHTML();confetti(60)};
-    if(!S.saved){done('Q-'+(hash(S.idNo+ins.plan+Date.now())%90000+10000));return}
-    s.disabled=true;s.textContent='Sending…';
-    const fd=new FormData();fd.append('data',JSON.stringify({id_no:S.idNo,plan:ins.plan,pick:ins.pick,price:ins.price,ill:ins.ill,pre:ins.pre}));
-    Object.entries(MEM.angles).forEach(([k,u])=>fd.append('angle_'+k,dataURLtoBlob(u),k+'.jpg'));
-    api('quote.php',fd).then(j=>done(j.quote_no,j.price)).catch(e=>{s.disabled=false;s.textContent='Send my request';toast(e.error||'Could not send. Please try again.')})}}
+      onCta:x=>{ins.pick=x.pick;ins.plan=x.plan;ins.price=x.price;ins.planName=x.plan==='custom'?'Custom':I.PLANS[x.plan].name;insStep='form';rer();jump('insure')}})}
+  else if(box){box.innerHTML='<p class="hint">Loading plans…</p>';setTimeout(()=>{if(window.INS)rer()},800)}
+  const bk=$('#iBack');if(bk)bk.onclick=()=>{insStep='';rer()};
+  b.querySelectorAll('[data-q]').forEach(x=>x.onclick=()=>{ins[x.dataset.q]=x.dataset.v;if(ins.errs)delete ins.errs[x.dataset.q];b.querySelectorAll(`[data-q="${x.dataset.q}"]`).forEach(y=>y.setAttribute('aria-pressed',y===x))});
+  const nmI=$('#iName'),emI=$('#iEmail'),ag=$('#iAgree');
+  if(nmI)nmI.oninput=()=>{ins.full_name=nmI.value};if(emI)emI.oninput=()=>{ins.email=emI.value.trim()};if(ag)ag.onchange=()=>{ins.agree=ag.checked};
+  const pay=$('#iPay');if(!pay)return;
+  pay.onclick=async()=>{
+    const err=t=>{const e=$('#iErr');if(e)e.textContent=t||''};err('');
+    ins.full_name=nmI.value.trim();ins.email=emI.value.trim();ins.agree=ag.checked;
+    const e={};if(!ins.ill)e.ill='Please answer this question.';if(!ins.pre)e.pre='Please answer this question.';if(!ins.vacc)e.vacc='Please answer this question.';
+    if(ins.full_name.length<3)e.full_name='Enter your full name as on your PAN or Aadhaar.';if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(ins.email))e.email='Enter a valid email. We send the policy here.';if(!ins.agree)e.agree='Please confirm the declaration.';
+    if(Object.keys(e).length){ins.errs=e;rer();const f=b.querySelector('.errm');f&&f.scrollIntoView({behavior:reduce?'auto':'smooth',block:'center'});return}
+    if(!S.saved||!S.idNo){err('Please finish making the ID first.');return}
+    const label=pay.textContent;const reset=()=>{pay.disabled=false;pay.textContent=label};
+    pay.disabled=true;pay.textContent='Opening payment…';
+    let j;try{j=await api('quote.php',{id_no:S.idNo,pick:ins.pick,ill:ins.ill,pre:ins.pre,vacc:ins.vacc,full_name:ins.full_name,email:ins.email,agree:true})}
+    catch(x){reset();if(x.fields){ins.errs=x.fields;rer()}err(x.error||'Could not start. Please try again.');return}
+    ins.no=j.quote_no;ins.orderNo=j.order_no;if(j.price)ins.price=j.price;
+    try{await loadCheckout()}catch(x){reset();err('Could not load the payment window. Check your internet and try again.');return}
+    let o;try{o=await api('create-order',{order_no:j.order_no})}catch(x){if(x.code==='already_paid'){insStep='done';rer();return}reset();err(x.error||'Could not start the payment. Please try again.');return}
+    let settled=false;
+    const opts={key:o.key_id,amount:o.amount,currency:o.currency,order_id:o.order_id,name:o.name,description:o.description,image:SITE+'/assets/icon-192.png',prefill:{...o.prefill,email:ins.email},notes:{order_no:j.order_no},theme:{color:'#2457F5'},
+      handler:async r=>{settled=true;pay.textContent='Confirming payment…';
+        try{const v=await api('verify-payment',{razorpay_order_id:r.razorpay_order_id,razorpay_payment_id:r.razorpay_payment_id,razorpay_signature:r.razorpay_signature});ins.paymentId=v.payment_id;insStep='done';rer();confetti(90);jump('insure')}
+        catch(x){reset();err((x.error||'We could not confirm this payment.')+` Your request number is ${j.quote_no}. Write to support@indiapetinsurance.com if money was deducted.`)}},
+      modal:{ondismiss:()=>{if(settled)return;reset();err('Payment window closed. Nothing was charged. You can try again.')}}};
+    if(IN_APP){opts.callback_url=o.callback_url;opts.redirect=true;save()}
+    try{const rzp=new window.Razorpay(opts);rzp.on('payment.failed',r=>{const d=(r&&r.error)||{};err('Payment failed'+(d.description?': '+d.description:'.')+' Try another method in the payment window.')});rzp.open()}
+    catch(x){reset();err('The payment window could not open. Please try again.')}
+  }}
 
 /* ---- Download card as PNG (front + back) ---- */
 let dl=null;

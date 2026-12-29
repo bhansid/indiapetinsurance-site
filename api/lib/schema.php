@@ -150,6 +150,15 @@ function migrations(): array {
         'ALTER TABLE orders ADD COLUMN plan_granted TINYINT NOT NULL DEFAULT 0',
         'ALTER TABLE users ADD COLUMN reset_hash VARCHAR(64) NULL',
         'ALTER TABLE users ADD COLUMN reset_expires DATETIME NULL',
+        // Paid insurance: short form at checkout, longer questionnaire after payment
+        'ALTER TABLE quotes ADD COLUMN vacc VARCHAR(10) NULL',
+        'ALTER TABLE quotes ADD COLUMN full_name VARCHAR(120) NULL',
+        'ALTER TABLE quotes ADD COLUMN email VARCHAR(190) NULL',
+        'ALTER TABLE quotes ADD COLUMN order_no VARCHAR(30) NULL',
+        'ALTER TABLE quotes ADD COLUMN paid_at DATETIME NULL',
+        'ALTER TABLE quotes ADD COLUMN q_token_hash VARCHAR(64) NULL',
+        'ALTER TABLE quotes ADD COLUMN q_answers TEXT NULL',
+        'ALTER TABLE quotes ADD COLUMN q_done_at DATETIME NULL',
     ];
 }
 function run_migrations(PDO $pdo): void {

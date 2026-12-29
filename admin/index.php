@@ -30,7 +30,7 @@ function flash(string $msg, string $type = 'ok'): void { $_SESSION['flash'] = [$
 function go(string $qs): void { header('Location: /admin/?' . $qs); exit; }
 function q(string $sql, array $args = []): PDOStatement { $st = db()->prepare($sql); $st->execute($args); return $st; }
 function pill(string $s): string {
-    $map = ['active'=>'ok','delivered'=>'ok','converted'=>'ok','quoted'=>'ok','new'=>'warn','unread'=>'warn','confirmed'=>'','contacted'=>'','printed'=>'','shipped'=>'','disabled'=>'bad','cancelled'=>'bad','closed'=>'grey','flagged'=>'bad','read'=>'grey','pending_payment'=>'grey'];
+    $map = ['active'=>'ok','delivered'=>'ok','converted'=>'ok','quoted'=>'ok','details_received'=>'ok','paid'=>'warn','pending_payment'=>'','new'=>'warn','unread'=>'warn','confirmed'=>'','contacted'=>'','printed'=>'','shipped'=>'','disabled'=>'bad','cancelled'=>'bad','closed'=>'grey','flagged'=>'bad','read'=>'grey','pending_payment'=>'grey'];
     return '<span class="pill ' . ($map[$s] ?? '') . '">' . e($s) . '</span>';
 }
 function fmt_dt(?string $d): string { return $d ? date('d M Y, g:i a', strtotime($d)) : '—'; }
@@ -42,9 +42,9 @@ function pay_pill(array $r): string {
     return '<span class="pill warn">Cash on delivery</span>';
 }
 function mask_secret(string $v): string { return $v === '' ? '' : str_repeat('•', 8) . substr($v, -4); }
-const QUOTE_STATUS = ['new', 'contacted', 'quoted', 'converted', 'closed'];
+const QUOTE_STATUS = ['pending_payment', 'paid', 'details_received', 'new', 'contacted', 'quoted', 'converted', 'closed'];
 const PRODUCTS = ['card' => 'PVC card', 'tag' => 'Steel tag', 'combo' => 'Card + tag'];
-function product_label(string $p): string { if ($p === PLAN_PRODUCT) return '12-month renewal · ₹' . PLAN_PRICE; if (strpos($p, 'kit:') === 0) return 'Safety kit · collar ' . substr($p, 4) . ' · ₹1,000'; return PRODUCTS[$p] ?? $p; }
+function product_label(string $p): string { if (strpos($p, INS_PRODUCT_PREFIX) === 0) return 'Insurance ' . substr($p, strlen(INS_PRODUCT_PREFIX)); if ($p === PLAN_PRODUCT) return '12-month renewal · ₹' . PLAN_PRICE; if (strpos($p, 'kit:') === 0) return 'Safety kit · collar ' . substr($p, 4) . ' · ₹1,000'; return PRODUCTS[$p] ?? $p; }
 function pet_source(string $json): string { $d = json_decode($json, true) ?: []; return (string)($d['src'] ?? ''); }
 
 /* ---------------- Login / logout ---------------- */
@@ -225,7 +225,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
 /* ---------------- Layout ---------------- */
 $unread = (int)q("SELECT COUNT(*) FROM notifications WHERE status = 'unread' AND channel = 'admin'")->fetchColumn();
 $newOrders = (int)q("SELECT COUNT(*) FROM orders WHERE status = 'new'")->fetchColumn();
-$newQuotes = (int)q("SELECT COUNT(*) FROM quotes WHERE status = 'new'")->fetchColumn();
+$newQuotes = (int)q("SELECT COUNT(*) FROM quotes WHERE status IN ('new','paid','details_received')")->fetchColumn();
 $nav = ['dash' => ['Dashboard', 0], 'notifications' => ['Notifications', $unread], 'pets' => ['Dog & cat IDs', 0], 'orders' => ['Kit orders', $newOrders], 'quotes' => ['Insurance quotes', $newQuotes], 'owners' => ['Owners', 0]];
 if (can('team')) $nav['team'] = ['Team users', 0];
 if ($me['role'] === 'superadmin') $nav['payments'] = ['Payments', 0];
@@ -402,7 +402,7 @@ case 'quotes':
     $total = (int)q("SELECT COUNT(*) FROM $tbl x WHERE $where", $args)->fetchColumn();
     $rows = q("SELECT x.*, p.id_no, p.name AS pet, p.breed, u.name AS owner, u.mobile AS omobile FROM $tbl x JOIN pets p ON p.id = x.pet_id JOIN users u ON u.id = x.owner_id WHERE $where ORDER BY x.id DESC LIMIT $per OFFSET $off", $args)->fetchAll();
     ?>
-    <div class="head"><div><h1><?= $isO ? 'Kit orders' : 'Insurance quote requests' ?></h1><p class="muted"><?= $total ?> found<?= $isO ? ' · safety kits, ₹1,000 · online or cash on delivery. Ship only orders marked Paid online or Cash on delivery.' : ' · check on the Bajaj portal, then send the policy and payment link' ?></p></div><?php if (can('export')): ?><a class="btn ghost" href="/admin/?p=export&t=<?= $tbl ?>">Export CSV</a><?php endif; ?></div>
+    <div class="head"><div><h1><?= $isO ? 'Kit orders' : 'Insurance quote requests' ?></h1><p class="muted"><?= $total ?> found<?= $isO ? ' · safety kits, ₹1,000 · online or cash on delivery. Ship only orders marked Paid online or Cash on delivery.' : ' · paid requests need the owner\'s questionnaire; once details are received, apply on the Bajaj portal, email the policy and set the status to converted. Refund in Razorpay if the insurer declines.' ?></p></div><?php if (can('export')): ?><a class="btn ghost" href="/admin/?p=export&t=<?= $tbl ?>">Export CSV</a><?php endif; ?></div>
     <form class="filters" method="get"><input type="hidden" name="p" value="<?= $page ?>"><select name="st" onchange="this.form.submit()"><option value="">All statuses</option><?php foreach ($statuses as $s): ?><option <?= $stt === $s ? 'selected' : '' ?>><?= $s ?></option><?php endforeach; ?></select></form>
     <div class="card"><div class="tbl-wrap"><table>
     <tr><th><?= $isO ? 'Order' : 'Request' ?></th><th>For</th><?= $isO ? '<th>Product</th><th>Payment</th><th>Deliver to</th>' : '<th>Plan</th><th>Health</th><th>Owner</th>' ?><th>Status &amp; notes</th><th>Created</th></tr>
@@ -410,7 +410,14 @@ case 'quotes':
       <td class="mono nowrap"><?= e($isO ? $r['order_no'] : $r['quote_no']) ?></td>
       <td><a href="/admin/?p=pet&id=<?= (int)$r['pet_id'] ?>"><?= e($r['pet']) ?></a><br><span class="muted small"><?= e($r['breed']) ?></span></td>
       <?php if ($isO): ?><td><?= e(product_label($r['product'])) ?></td><td class="nowrap"><?= pay_pill($r) ?></td><td><?= e($r['ship_name']) ?> · +91 <?= e($r['ship_mobile']) ?><br><span class="small"><?= e($r['ship_address']) ?>, <?= e($r['ship_city']) ?>, <?= e($r['ship_state']) ?> <?= e($r['ship_pin']) ?></span></td>
-      <?php else: $cv = json_decode((string)($r['covers'] ?? ''), true); ?><td><b><?= e(ucfirst($r['plan'])) ?></b><?= !empty($r['price']) ? ' · ₹' . number_format((int)$r['price']) . '/yr' : '' ?><br><span class="small"><?= is_array($cv) ? e(ins_covers_text($cv)) : '₹' . number_format((int)$r['sum_insured']) . ' cover' ?></span><?php if (!empty($r['premium'])): ?><br><span class="small muted">Bajaj premium about ₹<?= number_format((int)$r['premium']) ?> incl. GST</span><?php endif; ?></td><td class="small">Ill in 12m: <?= e($r['ill_12m']) ?><br>Ongoing: <?= e($r['ongoing']) ?></td><td><?= e($r['owner']) ?><br><a class="small" href="https://wa.me/91<?= e($r['omobile']) ?>" target="_blank" rel="noopener">+91 <?= e($r['omobile']) ?></a></td><?php endif; ?>
+      <?php else: $cv = json_decode((string)($r['covers'] ?? ''), true); ?><td><b><?= e(ucfirst($r['plan'])) ?></b><?= !empty($r['price']) ? ' · ₹' . number_format((int)$r['price']) . '/yr' : '' ?><br><span class="small"><?= is_array($cv) ? e(ins_covers_text($cv)) : '₹' . number_format((int)$r['sum_insured']) . ' cover' ?></span><?php if (!empty($r['premium'])): ?><br><span class="small muted">Bajaj premium about ₹<?= number_format((int)$r['premium']) ?> incl. GST</span><?php endif; ?></td><td class="small">Ill/surgery in 12m: <?= e($r['ill_12m']) ?><br>Ill now: <?= e($r['ongoing']) ?><?= !empty($r['vacc']) ? '<br>Vaccinated: ' . e($r['vacc']) : '' ?></td><td><?= e($r['full_name'] ?: $r['owner']) ?><br><a class="small" href="https://wa.me/91<?= e($r['omobile']) ?>" target="_blank" rel="noopener">+91 <?= e($r['omobile']) ?></a><?= !empty($r['email']) ? '<br><span class="small">' . e($r['email']) . '</span>' : '' ?>
+        <?php if (!empty($r['paid_at'])): ?><br><span class="pill ok">Paid <?= e(date('j M', strtotime($r['paid_at']))) ?></span> <span class="small mono"><?= e((string)$r['order_no']) ?></span><?php endif; ?>
+        <?php $qa = json_decode((string)($r['q_answers'] ?? ''), true); if (is_array($qa)): $pan = (string)($qa['pan'] ?? ''); $showPan = can('edit'); ?>
+        <details class="small" style="margin-top:6px"><summary>Questionnaire (<?= e(fmt_dt($r['q_done_at'])) ?>)</summary><dl class="kv">
+          <?php foreach (['full_name' => 'Name', 'dob' => 'Owner DOB', 'pan' => 'PAN', 'address' => 'Address', 'city' => 'City', 'state' => 'State', 'pin' => 'PIN', 'pet_dob' => 'Pet DOB', 'neutered' => 'Neutered', 'colour' => 'Colour', 'chip' => 'Microchip', 'value' => 'Value ₹', 'vacc_date' => 'Last vaccination', 'vet' => 'Vet', 'history' => 'History', 'insured_before' => 'Insured before', 'insured_details' => 'Previous insurer'] as $k => $lbl): if (($qa[$k] ?? '') === '') continue; ?>
+          <dt><?= e($lbl) ?></dt><dd><?= $k === 'pan' && !$showPan ? e(str_repeat('•', 6) . substr($pan, -4)) : e((string)$qa[$k]) ?></dd>
+          <?php endforeach; ?></dl><a class="small" href="/admin/?p=pet&id=<?= (int)$r['pet_id'] ?>">Photos and records →</a></details>
+        <?php elseif (($r['status'] ?? '') === 'paid'): ?><br><span class="small muted">Waiting for the questionnaire</span><?php endif; ?></td><?php endif; ?>
       <td style="min-width:220px"><?php if (can('status')): ?><form method="post" class="form" style="gap:6px"><?= csrf_field() ?><input type="hidden" name="a" value="<?= $isO ? 'order_status' : 'quote_status' ?>"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><input type="hidden" name="back" value="p=<?= $page ?>"><select name="status"><?php foreach ($statuses as $s): ?><option <?= $r['status'] === $s ? 'selected' : '' ?>><?= $s ?></option><?php endforeach; ?></select><input name="notes" value="<?= e($r['notes']) ?>" placeholder="Notes"><button class="btn sm">Save</button></form><?php else: ?><?= pill($r['status']) ?><?php endif; ?></td>
       <td class="nowrap"><?= fmt_dt($r['created_at']) ?></td></tr><?php endforeach; ?>
     <?php if (!$rows): ?><tr><td colspan="7" class="muted">Nothing yet.</td></tr><?php endif; ?></table></div><?php pager($total, $per, $pg, 'p=' . $page . '&st=' . urlencode((string)$stt)); ?></div>

@@ -79,7 +79,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
-<link rel="stylesheet" href="/assets/style.css?v=19">
+<link rel="stylesheet" href="/assets/style.css?v=20">
 </head>
 <?php
 $paw = '<svg width="22" height="22" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><ellipse cx="12" cy="16" rx="5" ry="4.2"/><circle cx="5.5" cy="10" r="2.2"/><circle cx="9.5" cy="6" r="2.2"/><circle cx="14.5" cy="6" r="2.2"/><circle cx="18.5" cy="10" r="2.2"/></svg>';
@@ -88,8 +88,8 @@ $legal = '<footer class="acct-foot"><div class="wrap"><div class="legalbar"><spa
 $payBanner = '';
 $pay = (string)($_GET['pay'] ?? '');
 if ($pay === 'success') {
-    $isRen = strpos((string)($_GET['order'] ?? ''), 'REN-') === 0;
-    $payBanner = '<div class="done-msg" role="status" style="margin-bottom:16px">✓ Payment received' . (!empty($_GET['order']) ? ' for ' . e($_GET['order']) : '') . '. ' . (!empty($_GET['pid']) ? 'Payment ID ' . e(mb_substr((string)$_GET['pid'], 0, 40)) . '. ' : '') . ($isRen ? 'Your ID is renewed for 12 months.' : 'We\'ll confirm dispatch on WhatsApp.') . '</div>';
+    $isRen = strpos((string)($_GET['order'] ?? ''), 'REN-') === 0; $isIns = strpos((string)($_GET['order'] ?? ''), 'INS-') === 0;
+    $payBanner = '<div class="done-msg" role="status" style="margin-bottom:16px">✓ Payment received' . (!empty($_GET['order']) ? ' for ' . e($_GET['order']) : '') . '. ' . (!empty($_GET['pid']) ? 'Payment ID ' . e(mb_substr((string)$_GET['pid'], 0, 40)) . '. ' : '') . ($isRen ? 'Your ID is renewed for 12 months.' : ($isIns ? 'Next, fill in the short insurance questionnaire under Insurance below. We\'ve also emailed you the link.' : 'We\'ll confirm dispatch on WhatsApp.')) . '</div>';
 } elseif ($pay === 'failed') {
     $payBanner = '<div class="note err-note" role="alert" style="margin-bottom:16px">Payment not completed' . (!empty($_GET['order']) ? ' for ' . e(mb_substr((string)$_GET['order'], 0, 20)) : '') . ': ' . e(mb_substr((string)($_GET['msg'] ?? ''), 0, 160)) . ' Nothing extra was charged. You can try again below.</div>';
 }
@@ -155,11 +155,11 @@ if (!$me):
 </body>
 <?php else:
   $pets = q('SELECT * FROM pets WHERE owner_id = ? ORDER BY id DESC', [$me['id']])->fetchAll();
-  $orders = q("SELECT o.*, p.name AS pet FROM orders o JOIN pets p ON p.id = o.pet_id WHERE o.owner_id = ? AND NOT (o.product = ? AND o.payment_status <> 'paid') ORDER BY o.id DESC", [$me['id'], PLAN_PRODUCT])->fetchAll();
-  $quotes = q('SELECT x.*, p.name AS pet FROM quotes x JOIN pets p ON p.id = x.pet_id WHERE x.owner_id = ? ORDER BY x.id DESC', [$me['id']])->fetchAll();
+  $orders = q("SELECT o.*, p.name AS pet FROM orders o JOIN pets p ON p.id = o.pet_id WHERE o.owner_id = ? AND NOT ((o.product = ? OR o.product LIKE 'ins:%') AND o.payment_status <> 'paid') ORDER BY o.id DESC", [$me['id'], PLAN_PRODUCT])->fetchAll();
+  $quotes = q("SELECT x.*, p.name AS pet FROM quotes x JOIN pets p ON p.id = x.pet_id WHERE x.owner_id = ? AND x.status <> 'pending_payment' ORDER BY x.id DESC", [$me['id']])->fetchAll();
   $docsFor = function (int $pid): array { return q('SELECT id, kind, label, original_name, mime FROM documents WHERE pet_id = ? ORDER BY id', [$pid])->fetchAll(); };
-  $prodLabel = function (string $p): string { return $p === PLAN_PRODUCT ? '12-month renewal' : (strpos($p, 'kit:') === 0 ? 'Safety kit · collar ' . substr($p, 4) : (['card' => 'PVC card', 'tag' => 'Steel tag', 'combo' => 'Card + tag'][$p] ?? $p)); };
-  $statusText = ['pending_payment' => 'Awaiting payment', 'new' => 'Order received', 'confirmed' => 'Confirmed · sent for printing', 'printed' => 'Printed', 'shipped' => 'Shipped', 'delivered' => 'Delivered', 'cancelled' => 'Cancelled', 'contacted' => 'Advisor in touch', 'quoted' => 'Quote sent', 'converted' => 'Policy issued', 'closed' => 'Closed'];
+  $prodLabel = function (string $p): string { if (strpos($p, INS_PRODUCT_PREFIX) === 0) return 'Insurance ' . substr($p, strlen(INS_PRODUCT_PREFIX)); return $p === PLAN_PRODUCT ? '12-month renewal' : (strpos($p, 'kit:') === 0 ? 'Safety kit · collar ' . substr($p, 4) : (['card' => 'PVC card', 'tag' => 'Steel tag', 'combo' => 'Card + tag'][$p] ?? $p)); };
+  $statusText = ['pending_payment' => 'Awaiting payment', 'new' => 'Order received', 'confirmed' => 'Confirmed · sent for printing', 'printed' => 'Printed', 'shipped' => 'Shipped', 'delivered' => 'Delivered', 'cancelled' => 'Cancelled', 'contacted' => 'Advisor in touch', 'quoted' => 'Quote sent', 'converted' => 'Policy issued', 'closed' => 'Closed', 'paid' => 'Paid · questionnaire needed', 'details_received' => 'Details received · applying'];
   $kindText = ['photo' => 'Photo', 'record' => 'Health record', 'kyc' => 'ID proof', 'angle' => 'Insurance photo'];
   $first = explode(' ', $me['name'])[0];
 ?>
@@ -225,9 +225,11 @@ if (!$me):
       <?php if (!$orders): ?><p class="hint">No orders yet. Order a safety kit from any ID above.</p><?php endif; ?>
       <?php foreach ($orders as $o): ?><div class="acct-row"><div><b class="mono"><?= e($o['order_no']) ?></b><span><?= e($prodLabel($o['product'])) ?> for <?= e($o['pet']) ?> · <?= date('j M Y', strtotime($o['created_at'])) ?></span></div><span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><?php if (($o['payment_status'] ?? '') === 'paid'): ?><span class="chip" style="background:var(--green-soft);color:var(--green)">Paid online</span><?php elseif (($o['payment_status'] ?? '') === 'cod'): ?><span class="chip">Cash on delivery</span><?php endif; ?><span class="chip"><?= e($statusText[$o['status']] ?? $o['status']) ?></span></span></div><?php endforeach; ?>
     </section>
-    <section class="blk"><h3>Insurance quote requests</h3>
-      <?php if (!$quotes): ?><p class="hint">No quote requests yet. Get one from any ID above.</p><?php endif; ?>
-      <?php foreach ($quotes as $x): ?><div class="acct-row"><div><b class="mono"><?= e($x['quote_no']) ?></b><span><?= e(ucfirst($x['plan'])) ?> plan for <?= e($x['pet']) ?><?= !empty($x['price']) ? ' · ₹' . number_format((int)$x['price']) . '/year' : '' ?> · <?= date('j M Y', strtotime($x['created_at'])) ?></span></div><span class="chip"><?= e($statusText[$x['status']] ?? $x['status']) ?></span></div><?php endforeach; ?>
+    <section class="blk"><h3>Insurance</h3>
+      <?php if (!$quotes): ?><p class="hint">No insurance yet. <a href="/insurance/">See plans from ₹1,999 a year</a>.</p><?php endif; ?>
+      <?php foreach ($quotes as $x): $qs = (string)$x['status']; ?><div class="acct-row"><div><b class="mono"><?= e($x['quote_no']) ?></b><span><?= e(ucfirst($x['plan'])) ?> plan for <?= e($x['pet']) ?><?= !empty($x['price']) ? ' · ₹' . number_format((int)$x['price']) . '/year' : '' ?> · <?= date('j M Y', strtotime($x['created_at'])) ?></span>
+        <?php if ($qs === 'paid'): ?><a class="btn btn-saffron btn-sm" href="/account/insurance.php?q=<?= e(rawurlencode($x['quote_no'])) ?>">Fill in the questionnaire</a><?php elseif ($qs === 'details_received'): ?><a class="linkbtn" href="/account/insurance.php?q=<?= e(rawurlencode($x['quote_no'])) ?>">View or change my answers</a><?php endif; ?></div>
+        <span class="chip"><?= e($statusText[$qs] ?? $qs) ?></span></div><?php endforeach; ?>
     </section>
   </div>
 
@@ -257,7 +259,7 @@ if (!$me):
   if ($a !== false && $b !== false) echo substr($home, $a, $b - $a);
 ?>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" defer></script>
-<script src="/assets/app.js?v=20" defer></script><script src="/assets/ins.js?v=4" defer></script><script src="/assets/nav.js?v=2" defer></script><script src="/assets/account.js?v=1" defer></script>
+<script src="/assets/app.js?v=21" defer></script><script src="/assets/ins.js?v=4" defer></script><script src="/assets/nav.js?v=2" defer></script><script src="/assets/account.js?v=1" defer></script>
 </body>
 <?php endif; ?>
 </html>

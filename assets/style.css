@@ -868,3 +868,29 @@ nav.top .logo{min-height:44px}
 .nf-links{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
 @media (max-width:600px){.nf-links{display:grid}.nf-links .btn{width:100%}.ap-acts{display:grid}.ap-acts .btn{width:100%;white-space:normal}}
 .kit-item img.kit-photo{object-fit:cover;border-radius:14px;background:#fff}
+/* Insurance questionnaire */
+.insq{padding-block:clamp(28px,5vw,56px);max-width:820px;display:grid;gap:18px}
+.insq-head{display:grid;gap:10px}.insq-head h1{font-size:clamp(1.8rem,4.4vw,2.6rem)}
+.insq-form{display:grid;gap:18px}
+.insq-form fieldset{border:1px solid var(--line);border-radius:20px;padding:18px;display:grid;gap:14px;margin:0;min-width:0}
+.insq-form legend{font-weight:800;font-size:1.05rem;padding:0 6px}
+.insq-form .g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.insq-form .g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.insq-form textarea.inp{min-height:96px;resize:vertical}
+.insq-form .pills label.pill{display:inline-flex;align-items:center;gap:8px;cursor:pointer;min-height:44px}
+.insq-photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.insq-ph.have label{color:#0B6B3C}
+.insq-agree{display:flex;gap:10px;align-items:flex-start;font-size:.92rem}
+.insq-agree input{width:22px;height:22px;flex:none;margin-top:2px}
+.insq-send{justify-self:start}
+@media (max-width:640px){.insq-form .g2,.insq-form .g3{grid-template-columns:minmax(0,1fr)}.insq-send{width:100%}.insq-form fieldset{padding:14px}}
+.ins-q6{display:grid;gap:14px}
+.ins-q6 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media (max-width:640px){.ins-q6 .two{grid-template-columns:minmax(0,1fr)}}
+.ins-sum{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 16px;border-radius:16px;background:var(--tint)}
+.ins-sum b{font-size:1.2rem}
+.ins-next{display:grid;gap:8px;padding:14px 16px;border-radius:16px;background:var(--green-soft)}
+@media (max-width:600px){.ins-acts .btn,#iPay{width:100%}}
+.consent{display:flex;gap:10px;align-items:flex-start;font-size:.92rem;cursor:pointer}
+.consent input{width:22px;height:22px;flex:none;margin-top:2px}
+.consent span{color:var(--ink-2)}
