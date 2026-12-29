@@ -5,7 +5,7 @@
    select_item (plan cards), qr_profile_view, finder_contact, ins_details_submitted, menu_open. */
 (function () {
   'use strict';
-  var GTM_ID = '';
+  var GTM_ID = 'GTM-KS226CF5';
   window.dataLayer = window.dataLayer || [];
   function seen(tx) {
     var s = []; try { s = JSON.parse(localStorage.getItem('ipi-tx') || '[]'); } catch (e) {}

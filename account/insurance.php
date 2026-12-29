@@ -160,5 +160,5 @@ $addr = trim(implode(', ', array_filter([(string)($pd['oHouse'] ?? ''), (string)
   </form>
 <?php endif; ?>
 </main>
-<script src="/assets/track.js?v=1" defer></script><script src="/assets/nav.js?v=3" defer></script>
+<script src="/assets/track.js?v=2" defer></script><script src="/assets/nav.js?v=3" defer></script>
 </body></html>

@@ -81,5 +81,5 @@ http_response_code($p ? 200 : 404);
     <p class="muted small">Want an ID like this for your own dog or cat? <a href="/?start=dog">Make one, free for 3 months</a>.</p>
   <?php endif; ?>
 <p class="muted small" style="text-align:center;margin-top:18px"><a href="/privacy-policy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="/refund-policy/">Returns &amp; refunds</a></p></main><div hidden data-trk-event="qr_profile_view" data-trk-params="<?= e(json_encode(['profile' => $demo ? 'sample' : ($p ? ($expired ? 'expired' : 'active') : 'not_found')])) ?>"></div>
-<script src="/assets/track.js?v=1" defer></script>
+<script src="/assets/track.js?v=2" defer></script>
 </body></html>
