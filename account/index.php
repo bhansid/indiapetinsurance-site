@@ -159,7 +159,7 @@ if (!$me):
   $quotes = q('SELECT x.*, p.name AS pet FROM quotes x JOIN pets p ON p.id = x.pet_id WHERE x.owner_id = ? ORDER BY x.id DESC', [$me['id']])->fetchAll();
   $docsFor = function (int $pid): array { return q('SELECT id, kind, label, original_name, mime FROM documents WHERE pet_id = ? ORDER BY id', [$pid])->fetchAll(); };
   $prodLabel = function (string $p): string { return $p === PLAN_PRODUCT ? '12-month renewal' : (strpos($p, 'kit:') === 0 ? 'Safety kit · collar ' . substr($p, 4) : (['card' => 'PVC card', 'tag' => 'Steel tag', 'combo' => 'Card + tag'][$p] ?? $p)); };
-  $statusText = ['pending_payment' => 'Awaiting payment', 'new' => 'Received', 'confirmed' => 'Confirmed', 'printed' => 'Being made', 'shipped' => 'Shipped', 'delivered' => 'Delivered', 'cancelled' => 'Cancelled', 'contacted' => 'Advisor in touch', 'quoted' => 'Quote sent', 'converted' => 'Policy issued', 'closed' => 'Closed'];
+  $statusText = ['pending_payment' => 'Awaiting payment', 'new' => 'Order received', 'confirmed' => 'Confirmed · sent for printing', 'printed' => 'Printed', 'shipped' => 'Shipped', 'delivered' => 'Delivered', 'cancelled' => 'Cancelled', 'contacted' => 'Advisor in touch', 'quoted' => 'Quote sent', 'converted' => 'Policy issued', 'closed' => 'Closed'];
   $kindText = ['photo' => 'Photo', 'record' => 'Health record', 'kyc' => 'ID proof', 'angle' => 'Insurance photo'];
   $first = explode(' ', $me['name'])[0];
 ?>
@@ -257,7 +257,7 @@ if (!$me):
   if ($a !== false && $b !== false) echo substr($home, $a, $b - $a);
 ?>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" defer></script>
-<script src="/assets/app.js?v=19" defer></script><script src="/assets/ins.js?v=4" defer></script><script src="/assets/nav.js?v=2" defer></script><script src="/assets/account.js?v=1" defer></script>
+<script src="/assets/app.js?v=20" defer></script><script src="/assets/ins.js?v=4" defer></script><script src="/assets/nav.js?v=2" defer></script><script src="/assets/account.js?v=1" defer></script>
 </body>
 <?php endif; ?>
 </html>
