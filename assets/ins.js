@@ -71,7 +71,7 @@ function mount(el,o){
      <ul class="ib-inc">${includes(pick)||'<li>Nothing selected yet</li>'}</ul>
      ${p.age>=4?`<p class="hint">Pets over 4: no cover in the first 90 days for listed illnesses.</p>`:''}
      <button class="btn btn-saffron ib-cta" type="button" data-cta ${q.price?'':'disabled'}>${esc(o.ctaLabel?o.ctaLabel(nm):`Protect ${nm} now`)}</button>
-     <p class="ib-fine">Policy by Bajaj General Insurance Ltd. Price includes the insurer's premium with 18% GST and our service fee.</p></div>`}
+     <p class="ib-fine">100% claim support from our team. Price includes the insurer's premium with 18% GST and our service fee. <a href="/insurance/#ins-faq">Who issues the policy?</a></p></div>`}
   function presets(){const pick=availablePick(st.p,st.pick),id=planFor(pick);return `<div class="ib-presets" role="group" aria-label="Start from a plan">${Object.entries(PLANS).map(([k,pl])=>{const q=R&&eligible(st.p)?quote(st.p,availablePick(st.p,pl.pick)):null;return `<button type="button" data-preset="${k}" aria-pressed="${id===k}"><b>${pl.name}</b><span>${q&&q.price?inr(q.price):''}</span></button>`}).join('')}</div>`}
   function draw(){el.innerHTML=`<div class="ib"><div class="ib-main">${petForm()}${presets()}<div class="ib-rows">${rows()}</div></div><div class="ib-side">${summary()}</div></div>`;bind()}
   function refresh(){el.querySelector('.ib-side').innerHTML=summary();const pr=el.querySelector('.ib-presets');pr.outerHTML=presets();bindSide();bindPresets()}

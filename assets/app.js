@@ -459,7 +459,7 @@ function renderResult(){
    <div class="blk"><div class="blk-h"><div><span class="eyebrow">Reminders</span><h3>We'll remember ${nm}'s dates</h3></div><span class="hint">Suggested schedule. Your vet can change it.</span></div><div class="rem">${reminders()}</div></div>
    <div class="blk"><div class="blk-h"><div><span class="eyebrow">More for ${nm}</span><h3>Things owners add next</h3></div></div><div class="upsell">
      ${S.neutered==='no'?`<div class="up"><b>Spay / neuter at a partner clinic</b><span>Members get a discount at participating clinics after a 30-day wait.</span><button class="btn btn-ghost btn-sm" type="button" data-toast="We'll WhatsApp you partner clinic options near you.">Show me clinics</button></div>`:''}
-     <div class="up"><b>Insurance for vet bills</b><span>Plans from ₹1,999 a year with Bajaj General. Pick the covers you want.</span><button class="btn btn-ghost btn-sm" type="button" data-jump="insure">See plans</button></div>
+     <div class="up"><b>Insurance for vet bills</b><span>Plans from ₹1,999 a year with 100% claim support. Pick the covers you want.</span><button class="btn btn-ghost btn-sm" type="button" data-jump="insure">See plans</button></div>
      <div class="up"><b>Safety kit</b><span>QR tags, reflective collar, wallet ID card and travel bottle. Includes 12 months of your account.</span><button class="btn btn-ghost btn-sm" type="button" data-jump="order">Order the kit</button></div>
      <div class="up"><b>Another dog or cat?</b><span>Every family member gets their own ID.</span><button class="btn btn-ghost btn-sm" type="button" id="addAnother">Make another ID</button></div>
    </div></div>
@@ -487,9 +487,9 @@ function orderHTML(){const nm=esc(S.name),P=`₹${KIT_PRICE.toLocaleString('en-I
    <div class="kit-buy"><div><b>${P}</b><span>Including delivery · Pay online or on delivery</span></div><button class="btn btn-saffron kit-cta" type="button" id="oNext">Order the kit →</button></div></div></div>`}
 /* ---- Plan details (same facts as /insurance/) ---- */
 function insHTML(){const nm=esc(S.name);const I=window.INS;
-  if(insStep==='done')return `<div class="blk-h"><div><span class="eyebrow">Insurance</span><h3>Request sent for ${nm}</h3></div></div><div class="done-msg">✓ Request ${esc(ins.no)}: ${esc(ins.planName||'Custom')} plan, ${I?I.inr(ins.price||0):'₹'+ins.price}/year. We'll check the details with Bajaj General and send ${nm}'s policy and a payment link on WhatsApp.</div><p class="hint">The insurer may ask for more photos or papers before issuing the policy.</p>`;
+  if(insStep==='done')return `<div class="blk-h"><div><span class="eyebrow">Insurance</span><h3>Request sent for ${nm}</h3></div></div><div class="done-msg">✓ Request ${esc(ins.no)}: ${esc(ins.planName||'Custom')} plan, ${I?I.inr(ins.price||0):'₹'+ins.price}/year. We'll check the details with our insurance partner and send ${nm}'s policy and a payment link on WhatsApp.</div><p class="hint">The insurer may ask for more photos or papers before issuing the policy.</p>`;
   if(insStep==='docs'){const A=['Front','Back','Left','Right','Top'];return `<div class="blk-h"><div><span class="eyebrow">Insurance · step 2 of 2</span><h3>Photos for the insurer</h3></div></div>
-   <p class="hint">Bajaj General may ask for photos of ${nm} from 5 sides. Add them now to save time, or send them later on WhatsApp.</p>
+   <p class="hint">The insurer may ask for photos of ${nm} from 5 sides. Add them now to save time, or send them later on WhatsApp.</p>
    <div class="angles">${A.map(a=>`<label class="angle ${MEM.angles[a]?'done':''}">${MEM.angles[a]?`<img src="${MEM.angles[a]}" alt="${a}">`:`+<br>${a}`}<input type="file" accept="image/*" data-angle="${a}" aria-label="${a} photo"></label>`).join('')}</div>
    <div class="note">We'll ask for your PAN on WhatsApp, for the insurer's KYC. Nothing to pay yet.</div>
    <div class="ins-acts"><button class="btn btn-ghost" type="button" id="iBack">Back</button><button class="btn btn-blue" type="button" id="iSend">Send my request</button></div>`}
