@@ -93,7 +93,7 @@ function cards(el,p,onPick){
     return `<article class="plan ${pl.pop?'pop':''}">${pl.pop?'<span class="tag">MOST CHOSEN</span>':''}<div><span class="eyebrow">${pl.name}</span><h3>${q&&q.price?`${inr(q.price)}<small>/year</small>`:'Loading…'}</h3><p class="hint">${pl.tag} · for a ${esc(SIZE_LBL[sizeOf(p.species,p.breed)])}, ${ageLbl(p.age)}</p></div>
     <ul>${includes(pick)}</ul>
     <div class="priceline"><button class="btn ${pl.pop?'btn-blue':'btn-ghost'}" type="button" data-plancard="${k}">Choose ${pl.name}</button></div></article>`}).join('');
-    el.querySelectorAll('[data-plancard]').forEach(b=>b.onclick=()=>onPick&&onPick(b.dataset.plancard))};
+    el.querySelectorAll('[data-plancard]').forEach(b=>b.onclick=()=>{const k=b.dataset.plancard,pl=PLANS[k],q=R&&pl?quote(p,availablePick(p,pl.pick)):null;if(window.ipiTrack)window.ipiTrack('select_item',{item_list_name:'Insurance plans',items:[{item_id:'insurance_'+k,item_name:(PLANS[k]||{}).name+' plan',item_category:'Insurance',price:q?q.price:0,quantity:1}]});onPick&&onPick(k)})};
   draw();ready.then(draw);return {redraw:pt=>{Object.assign(p,pt);draw()}}}
 
 /* ---- pages ---- */

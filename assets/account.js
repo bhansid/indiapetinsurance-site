@@ -64,6 +64,7 @@
     btn.disabled = true; btn.textContent = 'Opening payment…'; say('');
     try {
       const r = await api('renew.php', { id_no: id });
+      if (window.ipiTrack) window.ipiTrack('begin_checkout', { value: r.amount, currency: 'INR', items: [{ item_id: 'plan_12m', item_name: '12-month plan', item_category: 'Plan', price: r.amount, quantity: 1 }] });
       const o = await api('create-order', { order_no: r.order_no });
       await loadCheckout();
       const opts = {

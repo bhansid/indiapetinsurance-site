@@ -191,7 +191,7 @@ const wiz=$('#wiz'), Q=$('#wzQ');
 function firstIncomplete(){for(let i=0;i<STEPS.length;i++){if(Object.keys(validate(STEPS[i])).length)return i}return STEPS.length-1}
 function prefill(){const p=(ME&&ME.profile)||{},u=(ME&&ME.user)||{};return {oName:u.name||p.oName||'',oMobile:u.mobile||p.oMobile||'',oEmail:p.oEmail||'',oHouse:p.oHouse||'',oLocality:p.oLocality||'',oCity:p.oCity||'Jammu',oState:p.oState||'Jammu and Kashmir',oPin:p.oPin||'',eName:p.eName||'',eMobile:p.eMobile||''}}
 function resetFlow(){MEM.pw='';MEM.pwMode='';MEM.photo='';MEM.pcheck='';MEM.docs=[];MEM.kycFiles=[];MEM.angles={};orderStep='';insStep='';order={prod:'kit',size:'M',pay:'online'};ins={plan:'popular',ill:'',pre:'',vacc:'',agree:false};step=0}
-function open(spc,g,fresh){load();if(fresh){S={...blank(),...prefill()};resetFlow();save()}goal=g||'';errs={};if(goal==='insure'&&!S.idNo)S.entry='insurance';else if(!S.name&&!S.idNo)S.entry=S.entry||'id';
+function open(spc,g,fresh){(window.ipiTrack||function(){})('id_start',{species:spc||'',goal:g||''});load();if(fresh){S={...blank(),...prefill()};resetFlow();save()}goal=g||'';errs={};if(goal==='insure'&&!S.idNo)S.entry='insurance';else if(!S.name&&!S.idNo)S.entry=S.entry||'id';
   if(S.idNo&&S.cTerms){view='result'}else{view='steps';if(!S.name){if(spc)S.species=spc;step=0}else step=firstIncomplete()}
   wiz.hidden=false;document.body.classList.add('wiz-open');try{if(!(history.state&&history.state.ipiWiz))history.pushState({ipiWiz:1},'')}catch(e){}render();if(innerWidth>900)setTimeout(()=>{const f=Q.querySelector('input,button');f&&f.focus({preventScroll:true})},60)}
 function close(){save();wiz.hidden=true;document.body.classList.remove('wiz-open');if(window.__ipiKick)window.__ipiKick();if(document.body.dataset.page==='account')location.reload()}
@@ -385,7 +385,7 @@ async function createID(){
   const fd=new FormData();fd.append('data',JSON.stringify({...S,password:loggedOwner()?'':(MEM.pw||''),keys}));
   if(MEM.photo)fd.append('photo',dataURLtoBlob(MEM.photo),'photo.jpg');
   MEM.docs.forEach(d=>d.file&&fd.append('docs[]',d.file,d.name));
-  try{const j=await api('pet.php',fd);S.idNo=j.id_no;S.petKey=j.pet_key||'';S.saved=true;S.until=j.active_until||'';S.acct=j.account||'';rememberKey(j.id_no,j.pet_key);MEM.pw='';MEM.pwMode='';if(j.logged_in)await refreshMe();finish()}
+  try{const j=await api('pet.php',fd);S.idNo=j.id_no;S.petKey=j.pet_key||'';S.saved=true;S.until=j.active_until||'';S.acct=j.account||'';(window.ipiTrack||function(){})('sign_up',{method:'id_form',species:S.species,account:j.account||''});rememberKey(j.id_no,j.pet_key);MEM.pw='';MEM.pwMode='';if(j.logged_in)await refreshMe();finish()}
   catch(e){
     if(e.offline||e.code==='not_installed'){S.idNo=idNumber(S);S.saved=false;finish();toast('We couldn\'t reach our server, so this ID is only on this device. Please try again in a few minutes.');}
     else if(e.fields){errs=e.fields;if(e.fields.password&&(e.code==='login_required'||/already has an account|Wrong password/i.test(e.fields.password))){MEM.pwMode='login';if(e.status===422)MEM.pw=''}
@@ -526,10 +526,10 @@ function bindResult(){
 function placeLabel(){const P=`₹${KIT_PRICE.toLocaleString('en-IN')}`;if(order.pay==='cod')return `Place order · ${P} on delivery`;return order.pending?`Try payment again · ${P}`:`Pay ${P} securely`}
 /* ---- Razorpay Standard Checkout ---- */
 function loadCheckout(){return new Promise((res,rej)=>{if(window.Razorpay)return res();const old=document.getElementById('rzp-js');if(old)old.remove();const sc=document.createElement('script');sc.id='rzp-js';sc.src='https://checkout.razorpay.com/v1/checkout.js';sc.async=true;sc.onload=()=>window.Razorpay?res():rej(new Error('no Razorpay'));sc.onerror=()=>rej(new Error('load failed'));document.head.appendChild(sc)})}
-function paidDone(no,pid){order.paid=true;order.paymentId=pid||'';order.no=no;order.pending='';orderStep='done';const b=$('#b-order');b.innerHTML=orderHTML();bindOrder();confetti(120);jump('order')}
+function paidDone(no,pid){(window.ipiTrack||function(){})('purchase',{transaction_id:no,value:1000,currency:'INR',payment_type:'online',items:[{item_id:'kit',item_name:'Safety kit',item_category:'Safety kit',price:1000,quantity:1}]});order.paid=true;order.paymentId=pid||'';order.no=no;order.pending='';orderStep='done';const b=$('#b-order');b.innerHTML=orderHTML();bindOrder();confetti(120);jump('order')}
 // Instagram, Facebook and other in-app browsers can't show Razorpay's pop-up, so they use Razorpay's own payment page
 const IN_APP=/Instagram|FBAN|FBAV|FB_IAB|FBIOS|Snapchat|Line\/|LinkedInApp|; wv\)/i.test(navigator.userAgent||'');
-async function payOnline(no,useRedirect){
+async function payOnline(no,useRedirect){(window.ipiTrack||function(){})('begin_checkout',{value:1000,currency:'INR',items:[{item_id:'kit',item_name:'Safety kit',item_category:'Safety kit',price:1000,quantity:1}]});
   const redirect=!!useRedirect||IN_APP;
   const errEl=()=>$('#oErr');
   const err=(t,offerRedirect)=>{const e=errEl();if(!e)return;e.textContent=t;if(offerRedirect){const bt=document.createElement('button');bt.type='button';bt.className='btn btn-blue btn-sm';bt.style.marginTop='10px';bt.style.display='flex';bt.textContent='Pay on Razorpay\'s secure page →';bt.onclick=()=>{e.textContent='';const p=$('#oPlace');if(p){p.disabled=true;p.textContent='Opening Razorpay…'}payOnline(no,true)};e.appendChild(bt)}};
@@ -565,7 +565,7 @@ function bindOrder(){const b=$('#b-order');
   const pl=$('#oPlace');if(pl)pl.onclick=()=>{const m=$('#oa2').value.replace(/\D/g,''),p=$('#oa6').value.replace(/\D/g,''),a=$('#oa3').value,errEl=$('#oErr');
     if(!/^[6-9]\d{9}$/.test(m)){errEl.textContent='Enter a valid 10-digit mobile.';return}if(!/^\d{6}$/.test(p)){errEl.textContent='PIN codes are 6 digits.';return}if(!a.trim()){errEl.textContent='Add a delivery address.';return}
     errEl.textContent='';pl.disabled=true;pl.textContent=order.pay==='cod'?'Placing…':'Opening secure payment…';
-    const codDone=no=>{order.no=no;order.paid=false;order.pending='';orderStep='done';b.innerHTML=orderHTML();bindOrder();confetti(90);jump('order')};
+    const codDone=no=>{(window.ipiTrack||function(){})('purchase',{transaction_id:no,value:1000,currency:'INR',payment_type:'cod',items:[{item_id:'kit',item_name:'Safety kit',item_category:'Safety kit',price:1000,quantity:1}]});order.no=no;order.paid=false;order.pending='';orderStep='done';b.innerHTML=orderHTML();bindOrder();confetti(90);jump('order')};
     const fail=e=>{pl.disabled=false;pl.textContent=placeLabel();errEl.textContent=e.error||'Could not place the order. Please try again.'};
     if(!S.saved){if(order.pay==='cod'){codDone('ORD-'+(hash(S.idNo+Date.now())%90000+10000));return}fail({error:'Online payment needs your ID saved to an account. Choose cash on delivery, or make the ID again when you are online.'});return}
     if(order.pending){ // an earlier online attempt exists for this order
@@ -578,7 +578,7 @@ function bindIns(){const b=$('#b-insure');const I=window.INS;const rer=()=>{b.in
   const box=$('#insB');
   if(box&&I){const lp=I.loadPick();const pet=I.petFromS(S);
     I.mount(box,{pet,locked:true,pick:ins.pick||(lp&&lp.pick),ctaLabel:()=>'Continue with this plan',onChange:st=>{ins.pick=I.availablePick(st.p,st.pick)},
-      onCta:x=>{ins.pick=x.pick;ins.plan=x.plan;ins.price=x.price;ins.planName=x.plan==='custom'?'Custom':I.PLANS[x.plan].name;insStep='form';rer();jump('insure')}})}
+      onCta:x=>{ins.pick=x.pick;ins.plan=x.plan;ins.price=x.price;ins.planName=x.plan==='custom'?'Custom':I.PLANS[x.plan].name;(window.ipiTrack||function(){})('add_to_cart',{value:x.price,currency:'INR',items:[{item_id:'insurance_'+(ins.plan||'custom'),item_name:(ins.planName||'Custom')+' plan',item_category:'Insurance',price:ins.price,quantity:1}]});insStep='form';rer();jump('insure')}})}
   else if(box){box.innerHTML='<p class="hint">Loading plans…</p>';setTimeout(()=>{if(window.INS)rer()},800)}
   const bk=$('#iBack');if(bk)bk.onclick=()=>{insStep='';rer()};
   const keep=()=>{const g=id=>{const el=$('#'+id);return el?el.value.trim():null};const pv=g('iPet'),dv=g('iDob'),vd=g('iVd'),nv=g('iName'),ev=g('iEmail');if(pv!=null)ins.pet_name=pv;if(dv!=null)ins.pet_dob=dv;if(vd!=null)ins.vacc_date=vd;if(nv!=null)ins.full_name=nv;if(ev!=null)ins.email=ev;const ag=$('#iAgree');if(ag)ins.agree=ag.checked};
@@ -601,13 +601,13 @@ function bindIns(){const b=$('#b-insure');const I=window.INS;const rer=()=>{b.in
     pay.disabled=true;pay.textContent='Opening payment…';
     let j;try{j=await api('quote.php',{id_no:S.idNo,pick:ins.pick,pet_name:ins.pet_name,pet_dob:ins.pet_dob,vacc:ins.vacc,vacc_date:ins.vacc_date,ill:ins.ill,pre:ins.pre,full_name:ins.full_name,email:ins.email,agree:true,price:ins.price})}
     catch(x){reset();if(x.code==='price_changed'&&x.price){ins.price=x.price;rer();err(x.error);return}if(x.fields){ins.errs=x.fields;rer()}err(x.error||'Could not start. Please try again.');return}
-    ins.no=j.quote_no;ins.orderNo=j.order_no;if(j.price)ins.price=j.price;
+    ins.no=j.quote_no;ins.orderNo=j.order_no;if(j.price)ins.price=j.price;(window.ipiTrack||function(){})('begin_checkout',{value:ins.price,currency:'INR',items:[{item_id:'insurance_'+(ins.plan||'custom'),item_name:(ins.planName||'Custom')+' plan',item_category:'Insurance',price:ins.price,quantity:1}]});
     try{await loadCheckout()}catch(x){reset();err('Could not load the payment window. Check your internet and try again.');return}
     let o;try{o=await api('create-order',{order_no:j.order_no})}catch(x){if(x.code==='already_paid'){insStep='done';rer();return}reset();err(x.error||'Could not start the payment. Please try again.');return}
     let settled=false;
     const opts={key:o.key_id,amount:o.amount,currency:o.currency,order_id:o.order_id,name:o.name,description:o.description,image:SITE+'/assets/icon-192.png',prefill:{...o.prefill,email:ins.email},notes:{order_no:j.order_no},theme:{color:'#2457F5'},
       handler:async r=>{settled=true;pay.textContent='Confirming payment…';
-        try{const v=await api('verify-payment',{razorpay_order_id:r.razorpay_order_id,razorpay_payment_id:r.razorpay_payment_id,razorpay_signature:r.razorpay_signature});ins.paymentId=v.payment_id;insStep='done';rer();confetti(90);jump('insure')}
+        try{const v=await api('verify-payment',{razorpay_order_id:r.razorpay_order_id,razorpay_payment_id:r.razorpay_payment_id,razorpay_signature:r.razorpay_signature});ins.paymentId=v.payment_id;(window.ipiTrack||function(){})('purchase',{transaction_id:j.order_no,value:ins.price,currency:'INR',payment_type:'online',items:[{item_id:'insurance_'+(ins.plan||'custom'),item_name:(ins.planName||'Custom')+' plan',item_category:'Insurance',price:ins.price,quantity:1}]});insStep='done';rer();confetti(90);jump('insure')}
         catch(x){reset();err((x.error||'We could not confirm this payment.')+` Your request number is ${j.quote_no}. Write to support@indiapetinsurance.com if money was deducted.`)}},
       modal:{ondismiss:()=>{if(settled)return;reset();err('Payment window closed. Nothing was charged. You can try again.')}}};
     if(IN_APP){opts.callback_url=o.callback_url;opts.redirect=true;save()}

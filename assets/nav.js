@@ -35,6 +35,7 @@
   let lastFocus = null;
   function openMenu(btn) {
     lastFocus = btn || document.activeElement;
+    if (window.ipiTrack) window.ipiTrack('menu_open', { in_form: !!(window.IPI && window.IPI.wizardOpen && window.IPI.wizardOpen()) });
     panel.innerHTML = links(); panel.hidden = false;
     document.documentElement.classList.add('sm-open');
     document.querySelectorAll('[data-menu-btn]').forEach(b => b.setAttribute('aria-expanded', 'true'));

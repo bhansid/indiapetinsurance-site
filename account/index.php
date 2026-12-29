@@ -88,8 +88,17 @@ $legal = '<footer class="acct-foot"><div class="wrap"><div class="legalbar"><spa
 $payBanner = '';
 $pay = (string)($_GET['pay'] ?? '');
 if ($pay === 'success') {
+    // Analytics: purchase event for payments that returned from Razorpay's payment page (the browser skips duplicates)
+    if ($me && !empty($_GET['order'])) {
+        $to = q("SELECT order_no, product, amount_paise FROM orders WHERE order_no = ? AND owner_id = ? AND payment_status = 'paid'", [(string)$_GET['order'], $me['id']])->fetch();
+        if ($to) {
+            $pr = (string)$to['product']; $val = (int)$to['amount_paise'] / 100;
+            [$iid, $inm, $cat] = $pr === PLAN_PRODUCT ? ['plan_12m', '12-month plan', 'Plan'] : (strpos($pr, INS_PRODUCT_PREFIX) === 0 ? ['insurance', 'Insurance', 'Insurance'] : ['kit', 'Safety kit', 'Safety kit']);
+            $trk = '<div hidden data-trk-event="purchase" data-trk-params="' . e(json_encode(['transaction_id' => $to['order_no'], 'value' => $val, 'currency' => 'INR', 'payment_type' => 'online', 'items' => [['item_id' => $iid, 'item_name' => $inm, 'item_category' => $cat, 'price' => $val, 'quantity' => 1]]])) . '"></div>';
+        }
+    }
     $isRen = strpos((string)($_GET['order'] ?? ''), 'REN-') === 0; $isIns = strpos((string)($_GET['order'] ?? ''), 'INS-') === 0;
-    $payBanner = '<div class="done-msg" role="status" style="margin-bottom:16px">✓ Payment received' . (!empty($_GET['order']) ? ' for ' . e($_GET['order']) : '') . '. ' . (!empty($_GET['pid']) ? 'Payment ID ' . e(mb_substr((string)$_GET['pid'], 0, 40)) . '. ' : '') . ($isRen ? 'Your ID is renewed for 12 months.' : ($isIns ? 'Next, fill in the short insurance questionnaire under Insurance below. We\'ve also emailed you the link.' : 'We\'ll confirm dispatch on WhatsApp.')) . '</div>';
+    $payBanner = ($trk ?? '') . '<div class="done-msg" role="status" style="margin-bottom:16px">✓ Payment received' . (!empty($_GET['order']) ? ' for ' . e($_GET['order']) : '') . '. ' . (!empty($_GET['pid']) ? 'Payment ID ' . e(mb_substr((string)$_GET['pid'], 0, 40)) . '. ' : '') . ($isRen ? 'Your ID is renewed for 12 months.' : ($isIns ? 'Next, fill in the short insurance questionnaire under Insurance below. We\'ve also emailed you the link.' : 'We\'ll confirm dispatch on WhatsApp.')) . '</div>';
 } elseif ($pay === 'failed') {
     $payBanner = '<div class="note err-note" role="alert" style="margin-bottom:16px">Payment not completed' . (!empty($_GET['order']) ? ' for ' . e(mb_substr((string)$_GET['order'], 0, 20)) : '') . ': ' . e(mb_substr((string)($_GET['msg'] ?? ''), 0, 160)) . ' Nothing extra was charged. You can try again below.</div>';
 }
@@ -150,8 +159,8 @@ if (!$me):
   </div>
 </main>
 <?= $legal ?>
-<script src="/assets/nav.js?v=2" defer></script>
-<script src="/assets/account.js?v=1" defer></script>
+<script src="/assets/track.js?v=1" defer></script><script src="/assets/nav.js?v=3" defer></script>
+<script src="/assets/account.js?v=2" defer></script>
 </body>
 <?php else:
   $pets = q('SELECT * FROM pets WHERE owner_id = ? ORDER BY id DESC', [$me['id']])->fetchAll();
@@ -259,7 +268,7 @@ if (!$me):
   if ($a !== false && $b !== false) echo substr($home, $a, $b - $a);
 ?>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" defer></script>
-<script src="/assets/app.js?v=23" defer></script><script src="/assets/ins.js?v=4" defer></script><script src="/assets/nav.js?v=2" defer></script><script src="/assets/account.js?v=1" defer></script>
+<script src="/assets/track.js?v=1" defer></script><script src="/assets/app.js?v=24" defer></script><script src="/assets/ins.js?v=5" defer></script><script src="/assets/nav.js?v=3" defer></script><script src="/assets/account.js?v=2" defer></script>
 </body>
 <?php endif; ?>
 </html>

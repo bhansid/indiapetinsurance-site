@@ -100,6 +100,7 @@ $addr = trim(implode(', ', array_filter([(string)($pd['oHouse'] ?? ''), (string)
 <?php elseif (!$editable || $done): ?>
   <div class="acct-card">
     <span class="eyebrow">Insurance · <?= e($q['quote_no']) ?></span>
+    <?php if ($done): ?><div hidden data-trk-event="ins_details_submitted" data-trk-params="{}"></div><?php endif; ?>
     <h1><?= $done ? 'Thank you. We have everything we need.' : 'Details received' ?></h1>
     <p class="lede" style="font-size:1rem">We're applying for <?= e($q['pet']) ?>'s policy with our insurance partner. You'll get the policy by email<?= !empty($q['email']) ? ' at ' . e($q['email']) : '' ?>, usually within 2–3 working days. If the insurer needs anything else, we'll contact you.</p>
     <?php if ($editable): ?><p><a href="/account/insurance.php?q=<?= e(rawurlencode($q['quote_no'])) ?><?= $tok ? '&amp;t=' . e($tok) : '' ?>">Change my answers</a></p><?php endif; ?>
@@ -159,5 +160,5 @@ $addr = trim(implode(', ', array_filter([(string)($pd['oHouse'] ?? ''), (string)
   </form>
 <?php endif; ?>
 </main>
-<script src="/assets/nav.js?v=2" defer></script>
+<script src="/assets/track.js?v=1" defer></script><script src="/assets/nav.js?v=3" defer></script>
 </body></html>

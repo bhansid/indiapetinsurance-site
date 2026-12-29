@@ -67,8 +67,8 @@ http_response_code($p ? 200 : 404);
       <a class="btn big" href="/">📞 Call Rahul (owner)</a>
       <a class="btn ghost" href="/">WhatsApp Rahul</a>
     <?php elseif ($p['pub_phone'] && $p['owner_mobile']): ?>
-      <a class="btn big" href="tel:+91<?= e($p['owner_mobile']) ?>">📞 Call <?= e($first) ?> · +91 <?= e($p['owner_mobile']) ?></a>
-      <a class="btn ghost" href="https://wa.me/91<?= e($p['owner_mobile']) ?>?text=<?= rawurlencode('Hi, I found ' . $p['name'] . ' (ID ' . $p['id_no'] . ').') ?>" rel="noopener">WhatsApp <?= e($first) ?></a>
+      <a class="btn big" data-track="finder_contact" data-track-label="call" href="tel:+91<?= e($p['owner_mobile']) ?>">📞 Call <?= e($first) ?> · +91 <?= e($p['owner_mobile']) ?></a>
+      <a class="btn ghost" data-track="finder_contact" data-track-label="whatsapp" href="https://wa.me/91<?= e($p['owner_mobile']) ?>?text=<?= rawurlencode('Hi, I found ' . $p['name'] . ' (ID ' . $p['id_no'] . ').') ?>" rel="noopener">WhatsApp <?= e($first) ?></a>
     <?php else: ?><div class="alert">The owner chose to hide their number. Please contact IndiaPetInsurance.com support with ID <b><?= e($p['id_no']) ?></b>.</div><?php endif; ?>
     <dl class="kv">
       <?php if ($area): ?><dt>Home area</dt><dd><?= e($area) ?></dd><?php endif; ?>
@@ -80,4 +80,6 @@ http_response_code($p ? 200 : 404);
     <div class="alert">🔒 Medical records are private. The owner can share them with a vet.</div>
     <p class="muted small">Want an ID like this for your own dog or cat? <a href="/?start=dog">Make one, free for 3 months</a>.</p>
   <?php endif; ?>
-<p class="muted small" style="text-align:center;margin-top:18px"><a href="/privacy-policy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="/refund-policy/">Returns &amp; refunds</a></p></main></body></html>
+<p class="muted small" style="text-align:center;margin-top:18px"><a href="/privacy-policy/">Privacy</a> · <a href="/terms/">Terms</a> · <a href="/refund-policy/">Returns &amp; refunds</a></p></main><div hidden data-trk-event="qr_profile_view" data-trk-params="<?= e(json_encode(['profile' => $demo ? 'sample' : ($p ? ($expired ? 'expired' : 'active') : 'not_found')])) ?>"></div>
+<script src="/assets/track.js?v=1" defer></script>
+</body></html>
