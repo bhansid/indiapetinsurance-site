@@ -894,3 +894,9 @@ nav.top .logo{min-height:44px}
 .consent{display:flex;gap:10px;align-items:flex-start;font-size:.92rem;cursor:pointer}
 .consent input{width:22px;height:22px;flex:none;margin-top:2px}
 .consent span{color:var(--ink-2)}
+/* Phones: solid header instead of a live blur (blur repaints every scroll frame on mid-range Android) */
+@media (max-width:980px){nav.top,.wz-foot{-webkit-backdrop-filter:none;backdrop-filter:none;background:#fff}}
+/* Smoothness: card shine moves with transform (no repaint), and looping effects pause while off screen */
+.idc .holo{inset:0 auto 0 0;width:250%;background-size:100% 100%;animation:holoT 4.5s ease-in-out infinite;will-change:transform}
+@keyframes holoT{0%{transform:translateX(8%)}60%,100%{transform:translateX(-72%)}}
+.anim-off,.anim-off *,.anim-off::before,.anim-off::after{animation-play-state:paused!important}

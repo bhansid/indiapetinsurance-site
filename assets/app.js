@@ -194,7 +194,7 @@ function resetFlow(){MEM.pw='';MEM.pwMode='';MEM.photo='';MEM.pcheck='';MEM.docs
 function open(spc,g,fresh){load();if(fresh){S={...blank(),...prefill()};resetFlow();save()}goal=g||'';errs={};if(goal==='insure'&&!S.idNo)S.entry='insurance';else if(!S.name&&!S.idNo)S.entry=S.entry||'id';
   if(S.idNo&&S.cTerms){view='result'}else{view='steps';if(!S.name){if(spc)S.species=spc;step=0}else step=firstIncomplete()}
   wiz.hidden=false;document.body.classList.add('wiz-open');try{if(!(history.state&&history.state.ipiWiz))history.pushState({ipiWiz:1},'')}catch(e){}render();if(innerWidth>900)setTimeout(()=>{const f=Q.querySelector('input,button');f&&f.focus({preventScroll:true})},60)}
-function close(){save();wiz.hidden=true;document.body.classList.remove('wiz-open');if(document.body.dataset.page==='account')location.reload()}
+function close(){save();wiz.hidden=true;document.body.classList.remove('wiz-open');if(window.__ipiKick)window.__ipiKick();if(document.body.dataset.page==='account')location.reload()}
 $$('[data-start]').forEach(b=>b.addEventListener('click',()=>open(b.dataset.start,b.dataset.goal,!!b.dataset.new)));
 {const q=new URLSearchParams(location.search).get('start');if(q==='dog'||q==='cat')setTimeout(()=>open(q),300)}
 /* Owner portal: open an existing ID to download the card, order the kit or get a quote */
@@ -687,9 +687,13 @@ function layout(){const r=spot.getBoundingClientRect();const lh=parseFloat(getCo
   G={sx:r.left,sy:r.top+scrollY,sw:r.width,heroH:hero.offsetHeight,maxS:Math.max(1,document.documentElement.scrollHeight-innerHeight),tops:secs.map(s=>s.getBoundingClientRect().top+scrollY),lh,safe:Math.max(0,lane.offsetHeight-lh)};G.s1=G.heroH*.38;G.s2=G.heroH*.66}
 const lerp=(a,b,t)=>a+(b-a)*t,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
 let lastX=null,facing=1,phase=0,amp=0,lastSay='',sayLock=0;
+// Runs only while something moves (scrolling, legs settling): idle pages cost nothing, which keeps phones smooth.
+let running=false,prevS=-1,bubbleW=0;
+function kick(){if(!running){running=true;requestAnimationFrame(frame)}}
 function frame(){
-  if(!wiz.hidden){requestAnimationFrame(frame);return}
-  const s=scrollY,vw=document.documentElement.clientWidth,vh=innerHeight,lh=G.lh;
+  if(!wiz.hidden){running=false;return}
+  const s=scrollY;if(s===prevS&&amp<.01){running=false;return}const moved=s!==prevS;prevS=s;
+  const vw=document.documentElement.clientWidth,vh=innerHeight,lh=G.lh;
   const k0=G.sw/NW,x0=G.sx,y0=G.sy-s,k1=(lh-14)/NH,w1=NW*k1,y1=vh-G.safe-14-NH*k1*FEET,gut=16,xS=gut,xE=Math.max(gut,vw-w1-gut),xD=clamp(x0+G.sw/2-w1/2,gut,xE);
   let x,y,k,t1;
   if(s<=G.s1){const t=ease(clamp(s/G.s1,0,1));x=lerp(x0,xD,t);y=lerp(y0,y1,t);k=lerp(k0,k1,t);t1=t}
@@ -701,15 +705,21 @@ function frame(){
   const ang=Math.sin(phase)*26*amp,bob=-Math.abs(Math.sin(phase))*10*amp;
   legs.forEach(l=>l.setAttribute('transform',`rotate(${l.dataset.leg==='a'?ang:-ang})`));
   duo.style.transform=`translate(${x}px,${y+bob*k}px) scale(${k})`;flipEl.style.transform=`scaleX(${facing})`;duo.style.opacity=1;
-  const bw=bubble.offsetWidth;let bx=facing>0?x+w1+10:x-bw-10;if(bx+bw>vw-gut)bx=x-bw-10;if(bx<gut)bx=x+w1+10;bubble.style.left=bx+'px';
-  const span=xE-xS;mks.forEach((m,i)=>{const st=G.tops[i]-vh*.55,p=clamp((st-G.s2)/(G.maxS-G.s2),0,1),mx=xS+p*span+w1*.75;m.style.left=mx+'px';m.classList.toggle('on',s>=st);m.classList.toggle('near',mx>x-40&&mx<x+w1+40)});
+  const bw=bubbleW;let bx=facing>0?x+w1+10:x-bw-10;if(bx+bw>vw-gut)bx=x-bw-10;if(bx<gut)bx=x+w1+10;bubble.style.left=bx+'px';
+  const span=xE-xS;if(moved)mks.forEach((m,i)=>{const st=G.tops[i]-vh*.55,p=clamp((st-G.s2)/(G.maxS-G.s2),0,1),mx=xS+p*span+w1*.75;m.style.left=mx+'px';m.classList.toggle('on',s>=st);m.classList.toggle('near',mx>x-40&&mx<x+w1+40)});
   if(Date.now()>sayLock){let txt='';if(s>G.s2*.9)for(let i=0;i<secs.length;i++){if(G.tops[i]<=s+vh*.55)txt=secs[i].dataset.say}
-    if(txt!==lastSay){lastSay=txt;bubble.textContent=txt;bubble.classList.toggle('show',!!txt);bubble.classList.remove('pop');void bubble.offsetWidth;if(txt)bubble.classList.add('pop')}}
+    if(txt!==lastSay){lastSay=txt;bubble.textContent=txt;bubble.classList.toggle('show',!!txt);bubble.classList.remove('pop');void bubble.offsetWidth;if(txt)bubble.classList.add('pop');bubbleW=bubble.offsetWidth;prevS=-1}}
   requestAnimationFrame(frame)}
-duo.addEventListener('click',()=>{['#sayDog','#sayCat'].forEach(q=>{const e=$(q);e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop')});if(scrollY>G.s2*.9){bubble.textContent='Woof! Meow! Make our IDs!';bubble.classList.add('show');lastSay='__';sayLock=Date.now()+1600}});
+duo.addEventListener('click',()=>{['#sayDog','#sayCat'].forEach(q=>{const e=$(q);e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop')});if(scrollY>G.s2*.9){bubble.textContent='Woof! Meow! Make our IDs!';bubble.classList.add('show');lastSay='__';sayLock=Date.now()+1600;bubbleW=bubble.offsetWidth;prevS=-1;kick()}});
+window.__ipiKick=()=>{prevS=-1;kick()};
+// Pause looping effects that are off screen
+if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>es.forEach(e=>e.target.classList.toggle('anim-off',!e.isIntersecting)),{rootMargin:'100px'});
+  const watch=()=>$$('.idc,.scan-box,.hot,.marq,.sr-qr,.floaty').forEach(el=>{if(!el.__io){el.__io=1;io.observe(el)}});watch();setTimeout(watch,1500)}
 duo.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();duo.click()}});
-layout();requestAnimationFrame(frame);addEventListener('resize',layout);addEventListener('load',layout);
-if(document.fonts&&document.fonts.ready)document.fonts.ready.then(layout);new ResizeObserver(layout).observe(document.body);
+let lt=0;const relayout=()=>{cancelAnimationFrame(lt);lt=requestAnimationFrame(()=>{layout();prevS=-1;kick()})};
+let lastH=0;const ro=new ResizeObserver(()=>{const h=document.body.offsetHeight;if(Math.abs(h-lastH)>40){lastH=h;relayout()}});
+layout();kick();addEventListener('scroll',kick,{passive:true});addEventListener('resize',relayout);addEventListener('load',relayout);
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(relayout);ro.observe(document.body);
 // returning visitor nudge
 }
 load();if(S.idNo){$$('[data-start]').forEach(b=>{if(b.closest('nav')&&!b.dataset.goal)b.textContent=`${S.name}'s ID`})}
