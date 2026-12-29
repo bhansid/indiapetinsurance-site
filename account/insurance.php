@@ -18,6 +18,7 @@ $me = current_user();
 $st = db()->prepare('SELECT q.*, p.name AS pet, p.species, p.breed, p.gender, p.data AS pdata, u.name AS owner FROM quotes q JOIN pets p ON p.id = q.pet_id JOIN users u ON u.id = q.owner_id WHERE q.quote_no = ?');
 $st->execute([$qno]);
 $q = $st->fetch();
+if ($q && !empty($q['pet_name'])) $q['pet'] = $q['pet_name'];   // name as given on the application
 $ok = $q && (($me && (int)$me['id'] === (int)$q['owner_id'])
     || ($tok !== '' && !empty($q['q_token_hash']) && hash_equals((string)$q['q_token_hash'], hash('sha256', $tok)) && strtotime((string)$q['paid_at']) > time() - 90 * 86400));
 if ($q && !$ok && $tok !== '') { usleep(300000); }
@@ -128,7 +129,7 @@ $addr = trim(implode(', ', array_filter([(string)($pd['oHouse'] ?? ''), (string)
     </fieldset>
     <fieldset><legend>About <?= e($q['pet']) ?> (<?= e($q['breed']) ?>)</legend>
       <div class="g2">
-        <div class="fld"><label for="p1">Date of birth</label><input class="inp" id="p1" type="date" name="pet_dob" required value="<?= e($v('pet_dob', (string)($pd['dob'] ?? ''))) ?>"<?= $ia('pet_dob') ?>><?= $fe('pet_dob') ?: '<span class="hint">An estimate is fine for adopted pets.</span>' ?></div>
+        <div class="fld"><label for="p1">Date of birth</label><input class="inp" id="p1" type="date" name="pet_dob" required value="<?= e($v('pet_dob', (string)($q['pet_dob'] ?: ($pd['dob'] ?? '')))) ?>"<?= $ia('pet_dob') ?>><?= $fe('pet_dob') ?: '<span class="hint">An estimate is fine for adopted pets.</span>' ?></div>
         <div class="fld"><span class="lb" id="p2l">Neutered or spayed?</span><div class="pills" role="radiogroup" aria-labelledby="p2l"><?php foreach (['No', 'Yes'] as $o): ?><label class="pill"><input type="radio" name="neutered" value="<?= $o ?>" <?= $v('neutered') === $o ? 'checked' : '' ?>> <?= $o ?></label><?php endforeach; ?></div><?= $fe('neutered') ?></div>
       </div>
       <div class="g2">
@@ -139,7 +140,7 @@ $addr = trim(implode(', ', array_filter([(string)($pd['oHouse'] ?? ''), (string)
     </fieldset>
     <fieldset><legend>Health</legend>
       <div class="g2">
-        <div class="fld"><label for="h1">Last vaccination date <span class="muted">(if you know it)</span></label><input class="inp" id="h1" type="date" name="vacc_date" value="<?= e($v('vacc_date')) ?>"<?= $ia('vacc_date') ?>><?= $fe('vacc_date') ?></div>
+        <div class="fld"><label for="h1">Last vaccination date <span class="muted">(if you know it)</span></label><input class="inp" id="h1" type="date" name="vacc_date" value="<?= e($v('vacc_date', (string)($q['vacc_date'] ?? ''))) ?>"<?= $ia('vacc_date') ?>><?= $fe('vacc_date') ?></div>
         <div class="fld"><label for="h2">Vaccination record <span class="muted">(photo or PDF, optional)</span></label><input class="inp" id="h2" type="file" name="vacc_file[]" accept="image/*,application/pdf"></div>
       </div>
       <div class="fld"><label for="h3">Your vet or clinic <span class="muted">(optional)</span></label><input class="inp" id="h3" name="vet" value="<?= e($v('vet', (string)($pd['clinic'] ?? ''))) ?>"></div>

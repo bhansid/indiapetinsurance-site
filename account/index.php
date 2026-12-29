@@ -259,7 +259,7 @@ if (!$me):
   if ($a !== false && $b !== false) echo substr($home, $a, $b - $a);
 ?>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" defer></script>
-<script src="/assets/app.js?v=21" defer></script><script src="/assets/ins.js?v=4" defer></script><script src="/assets/nav.js?v=2" defer></script><script src="/assets/account.js?v=1" defer></script>
+<script src="/assets/app.js?v=22" defer></script><script src="/assets/ins.js?v=4" defer></script><script src="/assets/nav.js?v=2" defer></script><script src="/assets/account.js?v=1" defer></script>
 </body>
 <?php endif; ?>
 </html>

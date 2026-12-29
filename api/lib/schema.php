@@ -159,6 +159,9 @@ function migrations(): array {
         'ALTER TABLE quotes ADD COLUMN q_token_hash VARCHAR(64) NULL',
         'ALTER TABLE quotes ADD COLUMN q_answers TEXT NULL',
         'ALTER TABLE quotes ADD COLUMN q_done_at DATETIME NULL',
+        'ALTER TABLE quotes ADD COLUMN pet_name VARCHAR(60) NULL',
+        'ALTER TABLE quotes ADD COLUMN pet_dob DATE NULL',
+        'ALTER TABLE quotes ADD COLUMN vacc_date DATE NULL',
     ];
 }
 function run_migrations(PDO $pdo): void {

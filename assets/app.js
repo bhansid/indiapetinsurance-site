@@ -493,19 +493,26 @@ function insHTML(){const nm=esc(S.name);const I=window.INS;const P=v=>I?I.inr(v|
    <a class="btn btn-blue" href="/account/insurance.php?q=${encodeURIComponent(ins.no||'')}">Fill in the questionnaire now</a></div>`;
   if(insStep==='form'){const pill=(k,opts)=>`<div class="pills" role="radiogroup">${opts.map(v=>`<button type="button" class="pill" data-q="${k}" data-v="${v}" aria-pressed="${ins[k]===v}">${v}</button>`).join('')}</div>`;
     const fe=k=>ins.errs&&ins.errs[k]?`<span class="errm">${esc(ins.errs[k])}</span>`:'';
+    const today=new Date().toISOString().slice(0,10);const pn=esc(ins.pet_name!=null?ins.pet_name:S.name||'');
+    const block=ins.ill==='Yes'?`The insurer can't cover a pet who is ill or on treatment right now. Please apply once the treatment is over and your vet says ${nm} is well.`:ins.vacc==='No'?`The insurer needs ${nm}'s vaccinations to be up to date. Please vaccinate ${nm} first, then come back to apply.`:'';
     return `<div class="blk-h"><div><span class="eyebrow">Insurance · step 2 of 2</span><h3>A few quick questions</h3></div></div>
-   <div class="ins-sum"><span>${esc(ins.planName||'Custom')} plan for ${nm}</span><b>${P(ins.price)}/year</b><button type="button" class="linkbtn" id="iBack">Change plan</button></div>
+   <div class="ins-sum"><span>${esc(ins.planName||'Custom')} plan for ${nm}</span><b id="iPrice">${P(ins.price)}/year</b><button type="button" class="linkbtn" id="iBack">Change plan</button></div>
+   <p class="hint">Answer carefully: the insurer checks these against ${nm}'s records, and a wrong answer can mean a claim isn't paid.</p>
    <div class="ins-q6">
+    <div class="two"><div class="fld"><label for="iPet">Pet's name on the policy</label><input class="inp" id="iPet" value="${pn}">${fe('pet_name')}</div>
+     <div class="fld"><label for="iDob">${nm}'s date of birth</label><input class="inp" id="iDob" type="date" max="${today}" value="${esc(ins.pet_dob!=null?ins.pet_dob:(S.dobMode==='dob'?S.dob:''))}">${fe('pet_dob')||'<span class="hint">An estimate is fine for adopted pets. The price follows the exact age.</span>'}</div></div>
+    <div class="fld"><span class="lb">Are ${nm}'s vaccinations up to date (within the last 12 months)?</span>${pill('vacc',['Yes','No'])}${fe('vacc')}</div>
+    ${ins.vacc==='Yes'?`<div class="fld"><label for="iVd">Date of the last vaccination</label><input class="inp" id="iVd" type="date" max="${today}" value="${esc(ins.vacc_date!=null?ins.vacc_date:S.rabies||'')}">${fe('vacc_date')||'<span class="hint">Check the vaccination card. Keep it handy: the questionnaire asks for a photo of it.</span>'}</div>`:''}
     <div class="fld"><span class="lb">Is ${nm} ill, injured or on treatment right now?</span>${pill('ill',['No','Yes'])}${fe('ill')}</div>
     <div class="fld"><span class="lb">Any illness, injury or surgery in the last 12 months?</span>${pill('pre',['No','Yes'])}${fe('pre')}<span class="hint">Conditions from before the policy aren't covered. Telling us now avoids claim problems later.</span></div>
-    <div class="fld"><span class="lb">Are ${nm}'s vaccinations up to date?</span>${pill('vacc',['Yes','No','Not sure'])}${fe('vacc')}</div>
     <div class="two"><div class="fld"><label for="iName">Your full name as on PAN</label><input class="inp" id="iName" autocomplete="name" value="${esc(ins.full_name!=null?ins.full_name:S.oName||'')}">${fe('full_name')}</div>
      <div class="fld"><label for="iEmail">Email for the policy</label><input class="inp" id="iEmail" type="email" autocomplete="email" inputmode="email" value="${esc(ins.email!=null?ins.email:S.oEmail||'')}">${fe('email')}</div></div>
     <label class="consent"><input type="checkbox" id="iAgree" ${ins.agree?'checked':''}> <span>These answers are true. I understand the insurer decides whether to accept ${nm}, and I get a full refund if they decline.</span></label>${fe('agree')}
    </div>
+   ${block?`<div class="note err-note" role="alert">${block}</div>`:''}
    <span class="errm" id="iErr" role="alert"></span>
-   <div class="ins-acts"><button class="btn btn-saffron" type="button" id="iPay">Pay ${P(ins.price)} securely</button></div>
-   <p class="hint">Paid securely with Razorpay. After payment we'll send a short questionnaire for ${nm}'s details and photos.</p>`}
+   <div class="ins-acts"><button class="btn btn-saffron" type="button" id="iPay" ${block?'disabled':''}>Pay ${P(ins.price)} securely</button></div>
+   <p class="hint">Paid securely with Razorpay. After payment we'll send a short questionnaire for ${nm}'s photos and your KYC.</p>`}
   return `<div class="blk-h"><div><span class="eyebrow">Insurance · step 1 of 2</span><h3>Protect ${nm}</h3></div><span class="hint">Prices for ${nm}'s breed and age.</span></div>
    <div id="insB"></div>`}
 function jump(k){const el=$('#b-'+k);el&&el.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'})}
@@ -574,21 +581,26 @@ function bindIns(){const b=$('#b-insure');const I=window.INS;const rer=()=>{b.in
       onCta:x=>{ins.pick=x.pick;ins.plan=x.plan;ins.price=x.price;ins.planName=x.plan==='custom'?'Custom':I.PLANS[x.plan].name;insStep='form';rer();jump('insure')}})}
   else if(box){box.innerHTML='<p class="hint">Loading plans…</p>';setTimeout(()=>{if(window.INS)rer()},800)}
   const bk=$('#iBack');if(bk)bk.onclick=()=>{insStep='';rer()};
-  b.querySelectorAll('[data-q]').forEach(x=>x.onclick=()=>{ins[x.dataset.q]=x.dataset.v;if(ins.errs)delete ins.errs[x.dataset.q];b.querySelectorAll(`[data-q="${x.dataset.q}"]`).forEach(y=>y.setAttribute('aria-pressed',y===x))});
+  const keep=()=>{const g=id=>{const el=$('#'+id);return el?el.value.trim():null};const pv=g('iPet'),dv=g('iDob'),vd=g('iVd'),nv=g('iName'),ev=g('iEmail');if(pv!=null)ins.pet_name=pv;if(dv!=null)ins.pet_dob=dv;if(vd!=null)ins.vacc_date=vd;if(nv!=null)ins.full_name=nv;if(ev!=null)ins.email=ev;const ag=$('#iAgree');if(ag)ins.agree=ag.checked};
+  b.querySelectorAll('[data-q]').forEach(x=>x.onclick=()=>{keep();ins[x.dataset.q]=x.dataset.v;if(ins.errs)delete ins.errs[x.dataset.q];if(x.dataset.q==='vacc'||x.dataset.q==='ill'){const y=window.scrollY;rer();window.scrollTo(0,y)}else{b.querySelectorAll(`[data-q="${x.dataset.q}"]`).forEach(y=>y.setAttribute('aria-pressed',y===x));const m=x.closest('.fld')&&x.closest('.fld').querySelector('.errm');if(m)m.remove()}});
+  const clr=(el,k)=>{if(ins.errs)delete ins.errs[k];const f=el.closest('.fld');const m=f?f.querySelector('.errm'):(el.closest('label')&&el.closest('label').nextElementSibling);if(m&&m.classList.contains('errm'))m.remove()};
   const nmI=$('#iName'),emI=$('#iEmail'),ag=$('#iAgree');
-  if(nmI)nmI.oninput=()=>{ins.full_name=nmI.value};if(emI)emI.oninput=()=>{ins.email=emI.value.trim()};if(ag)ag.onchange=()=>{ins.agree=ag.checked};
+  const KEYS={iPet:'pet_name',iDob:'pet_dob',iVd:'vacc_date',iName:'full_name',iEmail:'email'};
+  Object.entries(KEYS).forEach(([id,k])=>{const el=$('#'+id);if(el)el.oninput=()=>{keep();clr(el,k)}});if(ag)ag.onchange=()=>{keep();if(ag.checked)clr(ag,'agree')};
   const pay=$('#iPay');if(!pay)return;
   pay.onclick=async()=>{
     const err=t=>{const e=$('#iErr');if(e)e.textContent=t||''};err('');
-    ins.full_name=nmI.value.trim();ins.email=emI.value.trim();ins.agree=ag.checked;
-    const e={};if(!ins.ill)e.ill='Please answer this question.';if(!ins.pre)e.pre='Please answer this question.';if(!ins.vacc)e.vacc='Please answer this question.';
+    keep();
+    const e={};if((ins.pet_name||'').length<2)e.pet_name='Enter your pet\'s name.';if(!/^\d{4}-\d{2}-\d{2}$/.test(ins.pet_dob||'')||new Date(ins.pet_dob)>new Date())e.pet_dob='Enter the date of birth (an estimate is fine).';
+    if(!ins.vacc)e.vacc='Please answer this question.';else if(ins.vacc==='Yes'&&(!/^\d{4}-\d{2}-\d{2}$/.test(ins.vacc_date||'')||new Date(ins.vacc_date)>new Date()))e.vacc_date='Enter the date of the last vaccination.';
+    if(!ins.ill)e.ill='Please answer this question.';if(!ins.pre)e.pre='Please answer this question.';
     if(ins.full_name.length<3)e.full_name='Enter your full name as on your PAN or Aadhaar.';if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(ins.email))e.email='Enter a valid email. We send the policy here.';if(!ins.agree)e.agree='Please confirm the declaration.';
     if(Object.keys(e).length){ins.errs=e;rer();const f=b.querySelector('.errm');f&&f.scrollIntoView({behavior:reduce?'auto':'smooth',block:'center'});return}
     if(!S.saved||!S.idNo){err('Please finish making the ID first.');return}
     const label=pay.textContent;const reset=()=>{pay.disabled=false;pay.textContent=label};
     pay.disabled=true;pay.textContent='Opening payment…';
-    let j;try{j=await api('quote.php',{id_no:S.idNo,pick:ins.pick,ill:ins.ill,pre:ins.pre,vacc:ins.vacc,full_name:ins.full_name,email:ins.email,agree:true})}
-    catch(x){reset();if(x.fields){ins.errs=x.fields;rer()}err(x.error||'Could not start. Please try again.');return}
+    let j;try{j=await api('quote.php',{id_no:S.idNo,pick:ins.pick,pet_name:ins.pet_name,pet_dob:ins.pet_dob,vacc:ins.vacc,vacc_date:ins.vacc_date,ill:ins.ill,pre:ins.pre,full_name:ins.full_name,email:ins.email,agree:true,price:ins.price})}
+    catch(x){reset();if(x.code==='price_changed'&&x.price){ins.price=x.price;rer();err(x.error);return}if(x.fields){ins.errs=x.fields;rer()}err(x.error||'Could not start. Please try again.');return}
     ins.no=j.quote_no;ins.orderNo=j.order_no;if(j.price)ins.price=j.price;
     try{await loadCheckout()}catch(x){reset();err('Could not load the payment window. Check your internet and try again.');return}
     let o;try{o=await api('create-order',{order_no:j.order_no})}catch(x){if(x.code==='already_paid'){insStep='done';rer();return}reset();err(x.error||'Could not start the payment. Please try again.');return}
