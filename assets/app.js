@@ -427,7 +427,7 @@ function reminders(){const out=[],add=(d,m)=>{const x=new Date(d);x.setMonth(x.g
   return out.map(([i,t,d])=>{const due=d?Math.round((d-now)/864e5):null;return `<div class="rm"><i>${i}</i><div><b>${t}</b><span>${d?fmt(d.toISOString().slice(0,10)):'We\'ll ask your vet'}${S.cWa?' · WhatsApp reminder from '+(S.clinic||'your clinic'):''}</span></div>${due===null?'<span class="st due">Missing</span>':due<0?'<span class="st due">Overdue</span>':due<30?`<span class="st due">In ${due} days</span>`:'<span class="st ok">Scheduled</span>'}</div>`}).join('')}
 const SIZES=[['S','20–30 cm'],['M','30–40 cm'],['L','40–50 cm'],['XL','50–60 cm']];
 const KIT_PRICE=1000;
-const KITS={kit:{name:'Safety kit',price:1000,cod:true},gps:{name:'Safety kit + 4G GPS',price:4500,cod:false}};
+const KITS={kit:{name:'Safety kit',price:1000,cod:false},gps:{name:'Safety kit + 4G GPS',price:4500,cod:false}}; // cod:false = online payment only (no cash on delivery on the site)
 const KP=()=>KITS[order.prod]||KITS.kit;
 const kitItem=()=>({item_id:order.prod in KITS?order.prod:'kit',item_name:KP().name,item_category:'Safety kit',price:KP().price,quantity:1});
 const inr=v=>'₹'+v.toLocaleString('en-IN');
@@ -459,7 +459,7 @@ return `<svg viewBox="0 0 520 330" role="img" aria-label="Safety kit: reflective
 </g>
 </svg>`}
 function kitInfoHTML(nm){return `<ul class="kit-list">${order.prod==='gps'?`
-   <li><i>📍</i><span><b>4G GPS tracker</b>Clips on the collar. See ${nm}'s live location on your phone, get an alert when ${nm} leaves the safe zone you set around home, and check where ${nm} has been.</span></li>`:''}
+   <li><i>📍</i><span><b>4G GPS tracker</b>Clips on the collar, with its 4G SIM and 1 year of service included. See ${nm}'s live location on your phone, get an alert when ${nm} leaves the safe zone you set around home, and check where ${nm} has been.</span></li>`:''}
    <li><i>🏷️</i><span><b>2 hanging QR ID tags</b>Steel, engraved with ${nm}'s name and ID. One spare.</span></li>
    <li><i>✨</i><span><b>1 premium reflective collar</b>Shines in headlights on night walks.</span></li>
    <li><i>🪪</i><span><b>1 plastic ID card for your wallet</b>Carry ${nm}'s ID everywhere. Anyone can scan its QR to see ${nm}'s profile and call you. Vaccination records open only for you.</span></li>
@@ -507,12 +507,12 @@ function orderHTML(){const nm=esc(S.name),K=KP(),P=inr(K.price),KN=esc(K.name);i
    <div class="kit-total"><span>${KN} (${esc(order.size)} collar)</span><span>${P}</span><span>Delivery</span><span class="free">Included</span><b id="oTotLbl">${order.pay==='cod'?'Total, pay on delivery':'Total, pay now'}</b><b>${P}</b></div>
    ${K.cod?`<div class="fld"><span class="lb">How would you like to pay?</span><div class="paychoice" role="group" aria-label="Payment method">
      <button type="button" class="choice" data-pay="online" aria-pressed="${order.pay!=='cod'}">Pay online now<small>UPI, cards, netbanking or wallets · secured by Razorpay</small></button>
-     <button type="button" class="choice" data-pay="cod" aria-pressed="${order.pay==='cod'}">Cash on delivery<small>Pay cash or UPI to the courier</small></button></div></div>`:`<p class="hint">Pay online with UPI, cards, netbanking or wallets, secured by Razorpay. Cash on delivery is available for the ₹1,000 kit.</p>`}
+     <button type="button" class="choice" data-pay="cod" aria-pressed="${order.pay==='cod'}">Cash on delivery<small>Pay cash or UPI to the courier</small></button></div></div>`:`<p class="hint">Pay online with UPI, cards, netbanking or wallets, secured by Razorpay.</p>`}
    <span class="errm" id="oErr"></span>
    <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-ghost" type="button" id="oBack">Back</button><button class="btn btn-saffron" type="button" id="oPlace">${placeLabel()}</button></div><p class="hint">Made to order for ${nm}: it can be cancelled only before printing starts (usually within 2 hours), and personalised items can't be returned for a change of mind. By placing the order you agree to our <a href="/refund-policy/" target="_blank" rel="noopener">Returns &amp; Refund Policy</a>.</p>`;
   return `<div class="kit"><div class="kit-art">${kitArt(S.name)}${order.prod==='gps'?'<picture class="kit-gps"><source srcset="/assets/img/gps-tracker.webp" type="image/webp"><img src="/assets/img/gps-tracker.jpg" width="800" height="603" alt="4G GPS tracker on a collar"></picture>':''}<span class="kit-badge">${P}<small>incl. delivery</small></span></div>
    <div class="kit-info"><span class="eyebrow saffron">${nm}'s safety kit</span><h3>${order.prod==='gps'?`Find ${nm} on the map, any time.`:`Everything ${nm} needs to find the way home.`}</h3>
-   <div class="kitpick" role="group" aria-label="Choose a kit">${Object.entries(KITS).map(([k,v])=>`<button type="button" class="choice" data-prod="${k}" aria-pressed="${order.prod===k}"><b>${inr(v.price)}</b>${k==='gps'?'Kit + 4G GPS tracker':'Safety kit'}<small>${k==='gps'?'Everything in the ₹1,000 kit, plus live location and safe-zone alerts':'QR tags, reflective collar, ID card, water bottle'}</small></button>`).join('')}</div>${kitInfoHTML(nm)}
+   <div class="kitpick" role="group" aria-label="Choose a kit">${Object.entries(KITS).map(([k,v])=>`<button type="button" class="choice" data-prod="${k}" aria-pressed="${order.prod===k}"><b>${inr(v.price)}</b>${k==='gps'?'Kit + 4G GPS tracker':'Safety kit'}<small>${k==='gps'?'Everything in the ₹1,000 kit, plus live location and safe-zone alerts. SIM for 1 year included':'QR tags, reflective collar, ID card, water bottle'}</small></button>`).join('')}</div>${kitInfoHTML(nm)}
    <div class="fld"><span class="lb">Collar size</span><div class="pills">${SIZES.map(([k,c])=>`<button type="button" class="pill" data-size="${k}" aria-pressed="${order.size===k}">${k} <small style="font-weight:600;opacity:.75">${c}</small></button>`).join('')}</div><span class="hint">Measure around ${nm}'s neck and add two fingers of space.</span></div>
    <div class="kit-buy"><div><b>${P}</b><span>Including delivery · ${K.cod?'Pay online or on delivery':'Pay online'}</span></div><button class="btn btn-saffron kit-cta" type="button" id="oNext">Order the kit →</button></div></div></div>`}
 /* ---- Plan details (same facts as /insurance/) ---- */

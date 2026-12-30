@@ -167,8 +167,9 @@ const PLAN_PRICE = 299;            // ₹ for 12 months
 const PLAN_PRODUCT = 'plan:12m';   // orders.product for a renewal
 /* Kits. orders.product = '<prefix>:<collar size>'. Both include 12 months of the account. */
 const KITS = [
-    'kit' => ['name' => 'Safety kit',          'price' => 1000, 'cod' => true],
-    'gps' => ['name' => 'Safety kit + 4G GPS', 'price' => 4500, 'cod' => false], // online payment only
+    // All orders are paid online; cash on delivery is switched off ('cod' => false). Old COD orders still show in admin.
+    'kit' => ['name' => 'Safety kit',          'price' => 1000, 'cod' => false],
+    'gps' => ['name' => 'Safety kit + 4G GPS', 'price' => 4500, 'cod' => false], // includes the 4G SIM for 1 year
 ];
 /** ['key','name','price','cod','size'] for a kit product string, or null. */
 function kit_info(string $product): ?array {

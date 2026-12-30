@@ -1,8 +1,8 @@
 <?php
 /**
  * Safety kit order for an ID the visitor holds (logged in, or the ID's private key in X-Pet-Key). JSON body.
- *   New order:      {id_no, product:'kit'|'gps', size, name, mobile, address, city, state, pin, payment:'online'|'cod'}
- *   Switch to COD:  {order_no, payment:'cod'}   (for an online order that was never paid)
+ *   New order:      {id_no, product:'kit'|'gps', size, name, mobile, address, city, state, pin, payment:'online'}
+ *   Cash on delivery is switched off (KITS[..]['cod'] = false), so a COD request is refused.
  * Online orders start as 'pending_payment' and become 'new' when Razorpay confirms payment.
  */
 declare(strict_types=1);
@@ -26,7 +26,7 @@ if (!empty($d['order_no'])) {
     if ($payment !== 'cod') fail('Unsupported change.', 400);
     $k = kit_info((string)$o['product']);
     if (!$k) fail('Unsupported change.', 400);
-    if (!$k['cod']) fail('The ' . $k['name'] . ' is paid online only.', 400, ['code' => 'online_only']);
+    if (!$k['cod']) fail('All orders are paid online. We do not offer cash on delivery.', 400, ['code' => 'online_only']);
     db()->prepare("UPDATE orders SET payment_method = 'cod', payment_status = 'cod', status = CASE WHEN status = 'pending_payment' THEN 'new' ELSE status END, updated_at = ? WHERE id = ?")->execute([now(), $o['id']]);
     notify('order_new', 'New order ' . $o['order_no'] . ' for ' . $o['pet'] . ' · ' . $k['name'] . ' · ₹' . number_format($k['price']) . ' COD', 'Switched from online payment · Collar ' . $k['size'] . ' · ' . $o['ship_name'] . ' · +91 ' . $o['ship_mobile'] . ' · ' . $o['ship_address'] . ', ' . $o['ship_city'] . ' ' . $o['ship_pin'], 'orders', (int)$o['id']);
     log_activity((int)$o['owner_id'], 'order_cod', $o['order_no']);
@@ -41,7 +41,7 @@ $size = in_array($d['size'] ?? '', ['S', 'M', 'L', 'XL'], true) ? $d['size'] : '
 $key = in_array($d['product'] ?? '', array_keys(KITS), true) ? $d['product'] : '';
 $product = $key && $size ? $key . ':' . $size : '';
 $kit = $product ? kit_info($product) : null;
-if ($kit && $payment === 'cod' && !$kit['cod']) fail('The ' . $kit['name'] . ' is paid online only.', 422, ['code' => 'online_only']);
+if ($kit && $payment === 'cod' && !$kit['cod']) fail('All orders are paid online. We do not offer cash on delivery.', 422, ['code' => 'online_only']);
 if (!in_array($pet['species'], ['dog', 'cat'], true)) fail('The kit is for dogs and cats for now.', 422, ['code' => 'not_for_species']);
 $mobile = clean_mobile($d['mobile'] ?? '');
 $pin = preg_replace('/\D/', '', (string)($d['pin'] ?? ''));

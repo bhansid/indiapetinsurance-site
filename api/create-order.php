@@ -11,7 +11,7 @@ require __DIR__ . '/lib/razorpay.php';
 require_installed_api();
 require_ajax_post();
 if (rate_limited('rzp_create', 30, 3600)) fail('Too many payment attempts. Please try again later.', 429);
-if (!rzp_configured()) { error_log('razorpay: keys missing'); fail('Online payment is not available right now. Please choose cash on delivery.', 500, ['code' => 'payments_not_configured']); }
+if (!rzp_configured()) { error_log('razorpay: keys missing'); fail('Online payment is not available right now. Please try again in a few minutes.', 500, ['code' => 'payments_not_configured']); }
 
 $d = body_json();
 $orderNo = str_field($d, 'order_no', 20);
@@ -42,10 +42,10 @@ if ($rzpOrderId === '') {
         'receipt' => $o['order_no'],
         'notes' => ['order_no' => $o['order_no'], 'id_no' => $o['id_no'], 'pet' => $o['pet'], 'item' => $isPlan ? 'Renewal 12 months' : ($isIns ? 'Insurance ' . substr((string)$o['product'], 4) : kit_label((string)$o['product']))],
     ]);
-    if ($status === 401) { error_log('razorpay create order: authentication failed'); fail('Payment gateway authentication failed. Please choose cash on delivery or try later.', 401, ['code' => 'gateway_auth']); }
+    if ($status === 401) { error_log('razorpay create order: authentication failed'); fail('Payment gateway authentication failed. Please try again later.', 401, ['code' => 'gateway_auth']); }
     if ($status < 200 || $status >= 300 || empty($res['id'])) {
         error_log('razorpay create order failed: HTTP ' . $status . ' ' . json_encode($res['error'] ?? $res));
-        fail('Could not start the payment. Please try again, or choose cash on delivery.', 500, ['code' => 'gateway_error']);
+        fail('Could not start the payment. Please try again.', 500, ['code' => 'gateway_error']);
     }
     $rzpOrderId = (string)$res['id'];
     db()->prepare('UPDATE orders SET rzp_order_id = ?, rzp_mode = ?, rzp_key_id = ?, updated_at = ? WHERE id = ?')->execute([$rzpOrderId, $mode, rzp_key_id(), now(), $o['id']]);
