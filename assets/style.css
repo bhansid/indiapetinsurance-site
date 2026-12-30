@@ -921,7 +921,7 @@ nav.top .logo{min-height:44px}
 @keyframes holoT{0%{transform:translateX(8%)}60%,100%{transform:translateX(-72%)}}
 .anim-off,.anim-off *,.anim-off::before,.anim-off::after{animation-play-state:paused!important}
 
-.sp-other{display:block;margin:10px auto 2px;background:none;border:1px dashed var(--line);border-radius:999px;padding:8px 16px;font:inherit;font-size:.86rem;font-weight:600;color:var(--muted);cursor:pointer;min-height:40px}
+.sp-other{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:10px 0 2px;background:#fff;border:1.5px dashed #B9C6E6;border-radius:14px;padding:10px 16px;font:inherit;font-size:.92rem;font-weight:700;color:var(--blue);cursor:pointer;min-height:46px}
 .sp-other:hover{color:var(--blue);border-color:var(--blue)}
 .sp-other[aria-pressed="true"]{color:var(--blue);border:1.5px solid var(--blue);background:var(--tint)}
 /* Kit product pages (/safety-kit/, /gps-tracker/) */
@@ -955,3 +955,7 @@ section[style*="--tint"] .uc{border-color:transparent;box-shadow:var(--shadow-s)
 .gps-photo{background:#fff}
 .gps-photo img{object-fit:contain;padding:22px}
 .kp-gps .hint a{color:#fff}
+
+.sp-link{display:block;background:none;line-height:1.45;border:0;padding:6px 0;margin:6px 0 2px;font:inherit;font-size:.95rem;font-weight:600;color:var(--blue);cursor:pointer;text-align:left;min-height:40px}
+.sp-link:hover{text-decoration:underline}
+.final .sp-link.on-dark{color:#fff;width:100%}

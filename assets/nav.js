@@ -18,6 +18,7 @@
     const sec = [
       [H('#top'), 'Home', ''],
       ['#start', 'Make an ID', 'Dogs, cats and other pets · free for 3 months', 'start'],
+      ['/?start=other', 'ID for other pets', 'Birds, rabbits, turtles, horses and more'],
       ['/insurance/', 'Insurance plans', 'From ₹1,999 a year · 100% claim support'],
       ['/insurance/#build', 'Build your own plan', 'Pick covers, see the price'],
       ['/safety-kit/', 'Safety kit · ₹1,000', 'QR tags, collar, wallet card, bottle'],
