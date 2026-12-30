@@ -85,7 +85,7 @@ $addr = trim(implode(', ', array_filter([(string)($pd['oHouse'] ?? ''), (string)
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
-<link rel="stylesheet" href="/assets/style.css?v=21">
+<link rel="stylesheet" href="/assets/style.css?v=22">
 </head>
 <body style="padding-bottom:0" data-page="insform">
 <a class="skip" href="#main">Skip to content</a>
@@ -160,5 +160,5 @@ $addr = trim(implode(', ', array_filter([(string)($pd['oHouse'] ?? ''), (string)
   </form>
 <?php endif; ?>
 </main>
-<script src="/assets/track.js?v=2" defer></script><script src="/assets/nav.js?v=3" defer></script>
+<script src="/assets/track.js?v=2" defer></script><script src="/assets/nav.js?v=4" defer></script>
 </body></html>

@@ -17,10 +17,11 @@
       : [['/account/', 'Log in', 'See your pets\' records anytime']];
     const sec = [
       [H('#top'), 'Home', ''],
-      ['#start', 'Make an ID', 'Dog or cat · 3 minutes · free for 3 months', 'start'],
-      ['/insurance/', 'Insurance plans', 'From ₹1,999 a year with Bajaj General'],
+      ['#start', 'Make an ID', 'Dogs, cats and other pets · free for 3 months', 'start'],
+      ['/insurance/', 'Insurance plans', 'From ₹1,999 a year · 100% claim support'],
       ['/insurance/#build', 'Build your own plan', 'Pick covers, see the price'],
-      [H('#kit'), 'Safety kit · ₹1,000', 'QR tags, collar, wallet card, bottle'],
+      ['/safety-kit/', 'Safety kit · ₹1,000', 'QR tags, collar, wallet card, bottle'],
+      ['/gps-tracker/', 'GPS tracker kit · ₹4,500', 'Live location, safe-zone alerts, SIM for 1 year'],
       [H('#lost'), 'Lost & found', 'How the QR tag brings pets home'],
       [H('#faq'), 'Help & questions', '']
     ];

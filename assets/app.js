@@ -150,6 +150,8 @@ function cardBack(d){
   </div><div class="mrz">${esc(mrz)}</div><div class="band"></div></div>`}
 function sample(sp,name,breed){return {...blank(),species:sp,name,breed,gender:'m',neutered:'yes',dobMode:'age',ageY:'3',rabies:'2026-03-10',records:'yes',lic:'yes',chip:'yes',oName:'Rahul Sharma',oMobile:'9876543210',oLocality:'Gandhi Nagar',oCity:'Jammu',oState:'Jammu and Kashmir',clinic:'Partner clinic, Jammu',doctor:'Mehta',conditions:'Allergic to chicken',idNo:'IPI-JK-26-418302'}}
 
+/* Sample wallet card on the kit pages */
+if(!$('#heroCard')&&$('#kitCard'))$('#kitCard').innerHTML=cardFront(sample('dog','Golu','Labrador'),{pfx:'k'});
 /* ================= LANDING (home page only) ================= */
 if($('#heroCard')){
 $('#heroCard').innerHTML=cardFront(sample('dog','Golu','Labrador'),{pfx:'h'});
