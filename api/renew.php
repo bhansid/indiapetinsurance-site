@@ -25,6 +25,7 @@ if (!$no) {
     $no = unique_code('orders', 'order_no', fn() => 'REN-' . date('ymd') . '-' . random_int(1000, 9999));
     db()->prepare('INSERT INTO orders (order_no, pet_id, owner_id, product, ship_name, ship_mobile, ship_address, ship_city, ship_state, ship_pin, status, payment_method, payment_status, amount_paise, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
         ->execute([$no, $pet['id'], $pet['owner_id'], PLAN_PRODUCT, (string)$owner['name'], (string)$owner['mobile'], '-', '-', '-', '000000', 'pending_payment', 'online', 'pending', PLAN_PRICE * 100, now(), now()]);
+    save_order_attribution($no);
     log_activity((int)$pet['owner_id'], 'renewal_started', $no . ' ' . $pet['id_no']);
 }
 json_out(['ok' => true, 'order_no' => $no, 'amount' => PLAN_PRICE, 'until' => substr(pet_until($pet), 0, 10), 'active' => pet_active($pet)]);

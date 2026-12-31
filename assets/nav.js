@@ -23,8 +23,10 @@
       ['/insurance/#build', 'Build your own plan', 'Pick covers, see the price'],
       ['/safety-kit/', 'Safety kit · ₹1,000', 'QR tags, collar, wallet card, bottle'],
       ['/gps-tracker/', 'GPS tracker kit · ₹4,500', 'Live location, safe-zone alerts, SIM for 1 year'],
-      [H('#lost'), 'Lost & found', 'How the QR tag brings pets home'],
-      [H('#faq'), 'Help & questions', '']
+      ['/lost-pet-qr-tag/', 'Lost & found', 'How the QR tag brings pets home'],
+      [H('#faq'), 'Help & questions', ''],
+      ['/about/', 'About us', 'Scram Technologies Pvt. Ltd., Jammu'],
+      ['/contact/', 'Contact', 'support@indiapetinsurance.com']
     ];
     const item = ([href, t, s, act]) => `<a class="sm-link" href="${href}"${act ? ` data-act="${act}"` : ''}><b>${t}</b>${s ? `<span>${s}</span>` : ''}</a>`;
     return `<div class="sm-in">

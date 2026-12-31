@@ -73,6 +73,7 @@ try {
         $pdo->prepare('INSERT INTO orders (order_no, pet_id, owner_id, product, ship_name, ship_mobile, ship_address, ship_city, ship_state, ship_pin, status, payment_method, payment_status, amount_paise, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
             ->execute([$orderNo, $pet['id'], $ownerId, INS_PRODUCT_PREFIX . $no, $fullName, (string)($owner['mobile'] ?? ''), '-', '-', '-', '000000', 'pending_payment', 'online', 'pending', $qt['price'] * 100, now(), now()]);
     }
+    if (!empty($orderNo)) save_order_attribution($orderNo);
     if ($email && empty($owner['email']) && !find_user_by_login($email)) $pdo->prepare('UPDATE users SET email = ? WHERE id = ?')->execute([$email, $ownerId]);
     $pdo->commit();
 } catch (Throwable $ex) {

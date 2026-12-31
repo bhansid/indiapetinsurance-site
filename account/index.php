@@ -77,9 +77,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
 <title><?= $me ? 'My account' : (isset($_GET['reset']) ? 'Set a new password' : (isset($_GET['forgot']) ? 'Forgot password' : 'Log in')) ?> · IndiaPetInsurance.com</title>
 <?php if (isset($_GET['reset'])): ?><meta name="referrer" content="no-referrer"><?php endif; ?>
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
-<link rel="stylesheet" href="/assets/style.css?v=23">
+<link rel="preload" href="/assets/fonts/pjs-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/style.css?v=24">
 </head>
 <?php
 $paw = '<svg width="22" height="22" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><ellipse cx="12" cy="16" rx="5" ry="4.2"/><circle cx="5.5" cy="10" r="2.2"/><circle cx="9.5" cy="6" r="2.2"/><circle cx="14.5" cy="6" r="2.2"/><circle cx="18.5" cy="10" r="2.2"/></svg>';
@@ -95,6 +94,7 @@ if ($pay === 'success') {
             $pr = (string)$to['product']; $val = (int)$to['amount_paise'] / 100;
             [$iid, $inm, $cat] = $pr === PLAN_PRODUCT ? ['plan_12m', '12-month plan', 'Plan'] : (strpos($pr, INS_PRODUCT_PREFIX) === 0 ? ['insurance', 'Insurance', 'Insurance'] : [(kit_info($pr)['key'] ?? 'kit'), (kit_info($pr)['name'] ?? 'Safety kit'), 'Safety kit']);
             $trk = '<div hidden data-trk-event="purchase" data-trk-params="' . e(json_encode(['transaction_id' => $to['order_no'], 'value' => $val, 'currency' => 'INR', 'payment_type' => 'online', 'items' => [['item_id' => $iid, 'item_name' => $inm, 'item_category' => $cat, 'price' => $val, 'quantity' => 1]]])) . '"></div>';
+        if (($to['product'] ?? '') === PLAN_PRODUCT) $trk .= '<div hidden data-trk-event="membership_renewed" data-trk-params="' . e(json_encode(['value' => $val, 'currency' => 'INR', 'once' => $to['order_no']])) . '"></div>';
         }
     }
     $isRen = strpos((string)($_GET['order'] ?? ''), 'REN-') === 0; $isIns = strpos((string)($_GET['order'] ?? ''), 'INS-') === 0;
@@ -159,8 +159,8 @@ if (!$me):
   </div>
 </main>
 <?= $legal ?>
-<script src="/assets/track.js?v=2" defer></script><script src="/assets/nav.js?v=5" defer></script>
-<script src="/assets/account.js?v=2" defer></script>
+<script src="/assets/track.js?v=3" defer></script><script src="/assets/nav.js?v=6" defer></script>
+<script src="/assets/account.js?v=3" defer></script>
 </body>
 <?php else:
   $pets = q('SELECT * FROM pets WHERE owner_id = ? ORDER BY id DESC', [$me['id']])->fetchAll();
@@ -269,7 +269,7 @@ if (!$me):
   if ($a !== false && $b !== false) echo substr($home, $a, $b - $a);
 ?>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" defer></script>
-<script src="/assets/track.js?v=2" defer></script><script src="/assets/app.js?v=28" defer></script><script src="/assets/ins.js?v=5" defer></script><script src="/assets/nav.js?v=5" defer></script><script src="/assets/account.js?v=2" defer></script>
+<script src="/assets/track.js?v=3" defer></script><script src="/assets/app.js?v=29" defer></script><script src="/assets/ins.js?v=6" defer></script><script src="/assets/nav.js?v=6" defer></script><script src="/assets/account.js?v=3" defer></script>
 </body>
 <?php endif; ?>
 </html>

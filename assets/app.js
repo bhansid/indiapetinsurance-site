@@ -203,7 +203,7 @@ const wiz=$('#wiz'), Q=$('#wzQ');
 function firstIncomplete(){for(let i=0;i<STEPS.length;i++){if(Object.keys(validate(STEPS[i])).length)return i}return STEPS.length-1}
 function prefill(){const p=(ME&&ME.profile)||{},u=(ME&&ME.user)||{};return {oName:u.name||p.oName||'',oMobile:u.mobile||p.oMobile||'',oEmail:p.oEmail||'',oHouse:p.oHouse||'',oLocality:p.oLocality||'',oCity:p.oCity||'Jammu',oState:p.oState||'Jammu and Kashmir',oPin:p.oPin||'',eName:p.eName||'',eMobile:p.eMobile||''}}
 function resetFlow(){MEM.pw='';MEM.pwMode='';MEM.photo='';MEM.pcheck='';MEM.docs=[];MEM.kycFiles=[];MEM.angles={};orderStep='';insStep='';order={prod:'kit',size:'M',pay:'online'};ins={plan:'popular',ill:'',pre:'',vacc:'',agree:false};step=0}
-function open(spc,g,fresh){(window.ipiTrack||function(){})('id_start',{species:spc||'',goal:g||''});load();if(fresh){S={...blank(),...prefill()};resetFlow();save()}goal=g||'';errs={};if(goal==='insure'&&!S.idNo)S.entry='insurance';else if(!S.name&&!S.idNo)S.entry=S.entry||'id';
+function open(spc,g,fresh){(window.ipiTrack||function(){})('id_creation_started',{species:spc||'',entry:g||'id'});load();if(fresh){S={...blank(),...prefill()};resetFlow();save()}goal=g||'';errs={};if(goal==='insure'&&!S.idNo)S.entry='insurance';else if(!S.name&&!S.idNo)S.entry=S.entry||'id';
   if(S.idNo&&S.cTerms){view='result'}else{view='steps';if(!S.name){if(spc)S.species=spc;step=0}else step=firstIncomplete()}
   wiz.hidden=false;document.body.classList.add('wiz-open');try{if(!(history.state&&history.state.ipiWiz))history.pushState({ipiWiz:1},'')}catch(e){}render();if(innerWidth>900)setTimeout(()=>{const f=Q.querySelector('input,button');f&&f.focus({preventScroll:true})},60)}
 function close(){save();wiz.hidden=true;document.body.classList.remove('wiz-open');if(window.__ipiKick)window.__ipiKick();if(document.body.dataset.page==='account')location.reload()}
@@ -295,9 +295,9 @@ const VIEWS={
   ${errs.password?`<span class="errm" id="f_pw_h">${esc(errs.password)}</span>`:`<span class="hint" id="f_pw_h">${MEM.pwMode==='login'?'This mobile already has an account. <a href="/account/?forgot" target="_blank" rel="noopener">Forgot password?</a>':'At least 8 characters. Log in later with your mobile number and this password.'}</span>`}</div>`}
   <div class="wa-opt"><label class="check"><input type="checkbox" data-chk="cWa" ${S.cWa?'checked':''}><span><b>Send ${esc(NM())}'s updates on WhatsApp</b><span class="hint">Vaccine reminders, ID card and order updates.</span></span></label>
   <label class="check"><input type="checkbox" data-chk="cMkt" ${S.cMkt?'checked':''}><span><b>Send me offers and care tips on WhatsApp</b><span class="hint">Optional. Reply STOP any time.</span></span></label></div>
-  <div class="grid2">${fld('oLocality','Locality',txt('oLocality','e.g. Gandhi Nagar'))}${fld('oCity','City',txt('oCity','e.g. Jammu','text','autocomplete="address-level2"'))}</div>
+  <div class="grid2">${fld('oCity','City',txt('oCity','e.g. Jammu','text','autocomplete="address-level2"'))}${fld('oLocality','Area or locality',txt('oLocality','e.g. Gandhi Nagar'),'',1)}</div>
   <div class="grid2">${fld('oState','State / UT',`<select class="inp" id="f_oState" data-k="oState">${STATES.map(s=>`<option ${S.oState===s?'selected':''}>${s}</option>`).join('')}</select>`)}${fld('oPin','PIN code',txt('oPin','6 digits','text','inputmode="numeric" maxlength="6" autocomplete="postal-code"'),'',1)}</div>
-  ${fld('oEmail','Email',txt('oEmail','you@example.com','email','autocomplete="email"'),'',1)}`,
+  ${fld('oEmail','Email',txt('oEmail','you@example.com','email','autocomplete="email"'),'For vaccine reminders and to reset your password',1)}`,
  review:()=>{const rows=[['name','Name & breed',`${S.name}, ${S.breed}`],['basics','About',[S.gender==='m'?'Male':S.gender==='f'?'Female':'',ageText(S),S.colour].filter(Boolean).join(' · ')||'—'],['health','Health',[{yes:'Vaccinated',some:'Some vaccines',no:'Not vaccinated'}[S.records]||'',S.rabies&&'Rabies '+fmt(S.rabies),MEM.docs.length&&MEM.docs.length+' document(s)',S.conditions,S.clinic].filter(Boolean).join(' · ')||'—'],['owner','You',`${S.oName} · +91 ${S.oMobile} · ${[S.oLocality,S.oCity].filter(Boolean).join(', ')}`]];
   return `<span class="qn">Last step</span><h2>Check ${esc(NM())}'s details.</h2><div class="review">${rows.map(([s,t,v])=>`<div class="rv"><b>${t}</b><p>${esc(v)}</p><button type="button" data-goto="${s}">Edit</button></div>`).join('')}</div>
   <div class="priv"><b>When someone scans ${esc(NM())}'s tag, show:</b>
@@ -305,6 +305,7 @@ const VIEWS={
   <div class="sw"><div><b>My area</b><span>Locality and city, never your house</span></div><button type="button" class="tgl" role="switch" data-tgl="pubArea" aria-checked="${S.pubArea!==false}" aria-label="Show area"></button></div>
   <div class="sw"><div><b>Vet, allergies and notes</b><span>Useful in an emergency</span></div><button type="button" class="tgl" role="switch" data-tgl="pubVet" aria-checked="${S.pubVet}" aria-label="Show vet and allergies"></button></div>
   <p class="hint">🔒 Vaccination records stay locked. Only you can open them.</p></div>
+  <div class="price-note"><b>Free for 3 months.</b> Then ₹299 for 12 months if you want to keep the records and reminders. Nothing is charged automatically, and no card is needed today. If you don't renew, a finder still sees your pet's photo, name and your call button.</div>
   <label class="check"><input type="checkbox" data-chk="cTerms" ${S.cTerms?'checked':''}><span>These details are correct, and I agree to the <a href="/terms/" target="_blank" rel="noopener">Terms</a> and <a href="/privacy-policy/" target="_blank" rel="noopener">Privacy Policy</a>.</span></label>${errs.cTerms?`<span class="errm">${errs.cTerms}</span>`:''}`}
 };
 const fmt=d=>{if(!d)return '';const x=new Date(d);return isNaN(x)?d:x.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})};
@@ -319,7 +320,7 @@ function validate(id){const e={},ph=/^[6-9]\d{9}$/;
   if(id==='basics'){if(!S.gender)e.gender='Please choose one.';if(S.dobMode==='dob'&&S.dob&&new Date(S.dob)>new Date())e.dob='Birth date can\'t be in the future.'}
   if(id==='photo'){if(!MEM.photo)e.photo=`Add a photo of ${NM()} to continue.`;else if(MEM.pcheck==='scanning')e.photo='One second, still checking the photo.';else if(MEM.pcheck==='none'||MEM.pcheck==='other')e.photo='Choose another photo, or tap "use it anyway".'}
   if(id==='owner'&&!loggedOwner()){const pw=MEM.pw||'';if(MEM.pwMode==='login'?!pw:pw.length<8)e.password=MEM.pwMode==='login'?'Enter your account password.':'Create a password of at least 8 characters.'}
-  if(id==='owner'){if(!S.oName.trim())e.oName='Please add your name.';if(!ph.test(S.oMobile))e.oMobile='Enter a valid 10-digit Indian mobile.';if(S.oEmail&&!/^\S+@\S+\.\S+$/.test(S.oEmail))e.oEmail='That email looks incomplete.';if(!S.oLocality.trim())e.oLocality='Add your locality.';if(!S.oCity.trim())e.oCity='Add your city.';if(S.oPin&&!/^\d{6}$/.test(S.oPin))e.oPin='PIN codes are 6 digits.'}
+  if(id==='owner'){if(!S.oName.trim())e.oName='Please add your name.';if(!ph.test(S.oMobile))e.oMobile='Enter a valid 10-digit Indian mobile.';if(S.oEmail&&!/^\S+@\S+\.\S+$/.test(S.oEmail))e.oEmail='That email looks incomplete.';if(!S.oCity.trim())e.oCity='Add your city.';if(S.oPin&&!/^\d{6}$/.test(S.oPin))e.oPin='PIN codes are 6 digits.'}
   if(id==='review'&&!S.cTerms)e.cTerms='Please tick this to create the ID.';
   return e}
 function pct(){const f=['name','breed','gender','records','oName','oMobile','oLocality','cTerms'];let n=f.filter(k=>S[k]).length+(MEM.photo?1:0)+(S.dob||S.ageY?1:0);return Math.min(100,Math.round(n/(f.length+2)*100))}
@@ -390,6 +391,7 @@ async function checkPhoto(url){const mine=url;MEM.photo=url;
   catch(e){if(MEM.photo!==mine)return;MEM.pcheck='error';S.photoCheck='unchecked'}
   save();if(STEPS[step]==='photo'&&view==='steps')render(false)}
 function next(){const id=STEPS[step];errs=validate(id);if(Object.keys(errs).length){render(false);const f=Q.querySelector('.err,.errm');f&&f.scrollIntoView({block:'center',behavior:'smooth'});return}
+  (window.ipiTrack||function(){})('id_step_completed',{step:id,step_number:step+1,species:S.species});
   if(id==='review'){createID();return}step++;render();$('#wzPane').scrollTop=0}
 $('#wzNext').onclick=next;
 const goBack=()=>{if(step>0){step--;errs={};render();$('#wzPane').scrollTop=0}};
@@ -410,7 +412,7 @@ async function createID(){
   const fd=new FormData();fd.append('data',JSON.stringify({...S,password:loggedOwner()?'':(MEM.pw||''),keys}));
   if(MEM.photo)fd.append('photo',dataURLtoBlob(MEM.photo),'photo.jpg');
   MEM.docs.forEach(d=>d.file&&fd.append('docs[]',d.file,d.name));
-  try{const j=await api('pet.php',fd);S.idNo=j.id_no;S.petKey=j.pet_key||'';S.saved=true;S.until=j.active_until||'';S.acct=j.account||'';(window.ipiTrack||function(){})('sign_up',{method:'id_form',species:S.species,account:j.account||''});rememberKey(j.id_no,j.pet_key);MEM.pw='';MEM.pwMode='';if(j.logged_in)await refreshMe();finish()}
+  try{const j=await api('pet.php',fd);S.idNo=j.id_no;S.petKey=j.pet_key||'';S.saved=true;S.until=j.active_until||'';S.acct=j.account||'';(window.ipiTrack||function(){})('id_creation_completed',{method:'id_form',species:S.species,account:j.account||''});rememberKey(j.id_no,j.pet_key);MEM.pw='';MEM.pwMode='';if(j.logged_in)await refreshMe();finish()}
   catch(e){
     if(e.offline||e.code==='not_installed'){S.idNo=idNumber(S);S.saved=false;finish();toast('We couldn\'t reach our server, so this ID is only on this device. Please try again in a few minutes.');}
     else if(e.fields){errs=e.fields;if(e.fields.password&&(e.code==='login_required'||/already has an account|Wrong password/i.test(e.fields.password))){MEM.pwMode='login';if(e.status===422)MEM.pw=''}
@@ -589,6 +591,7 @@ async function payOnline(no,useRedirect){(window.ipiTrack||function(){})('begin_
   try{rzp.open()}catch(e){console.error('Razorpay open',e);reset();err('The payment window could not open.',true)}
   if(redirect){const p=$('#oPlace');if(p)p.textContent='Opening Razorpay…'}}
 function bindOrder(){const b=$('#b-order');if(!b)return;
+  if(!bindOrder.seen){bindOrder.seen=1;(window.ipiTrack||function(){})('safety_kit_viewed',{item_id:order.prod in KITS?order.prod:'kit',where:'id_form'})}
   b.querySelectorAll('[data-prod]').forEach(x=>x.onclick=()=>{if(order.prod===x.dataset.prod)return;order.prod=x.dataset.prod;order.pending='';if(!KP().cod)order.pay='online';(window.ipiTrack||function(){})('select_item',{item_list_name:'Safety kits',items:[kitItem()]});b.innerHTML=orderHTML();bindOrder();const f=b.querySelector(`[data-prod="${order.prod}"]`);if(f)f.focus({preventScroll:true})});
   b.querySelectorAll('[data-size]').forEach(x=>x.onclick=()=>{order.size=x.dataset.size;order.sizeSet=true;b.innerHTML=orderHTML();bindOrder()});
   b.querySelectorAll('[data-pay]').forEach(x=>x.onclick=()=>{order.pay=x.dataset.pay;b.querySelectorAll('[data-pay]').forEach(y=>y.setAttribute('aria-pressed',y===x));const p=$('#oPlace');if(p)p.textContent=placeLabel();const t=$('#oTotLbl');if(t)t.textContent=order.pay==='cod'?'Total, pay on delivery':'Total, pay now';const e=$('#oErr');if(e)e.textContent=''});
@@ -610,7 +613,7 @@ function bindIns(){const b=$('#b-insure');if(!b)return;const I=window.INS;const 
   const box=$('#insB');
   if(box&&I){const lp=I.loadPick();const pet=I.petFromS(S);
     I.mount(box,{pet,locked:true,pick:ins.pick||(lp&&lp.pick),ctaLabel:()=>'Continue with this plan',onChange:st=>{ins.pick=I.availablePick(st.p,st.pick)},
-      onCta:x=>{ins.pick=x.pick;ins.plan=x.plan;ins.price=x.price;ins.planName=x.plan==='custom'?'Custom':I.PLANS[x.plan].name;(window.ipiTrack||function(){})('add_to_cart',{value:x.price,currency:'INR',items:[{item_id:'insurance_'+(ins.plan||'custom'),item_name:(ins.planName||'Custom')+' plan',item_category:'Insurance',price:ins.price,quantity:1}]});insStep='form';rer();jump('insure')}})}
+      onCta:x=>{ins.pick=x.pick;ins.plan=x.plan;ins.price=x.price;ins.planName=x.plan==='custom'?'Custom':I.PLANS[x.plan].name;(window.ipiTrack||function(){})('add_to_cart',{value:x.price,currency:'INR',items:[{item_id:'insurance_'+(ins.plan||'custom'),item_name:(ins.planName||'Custom')+' plan',item_category:'Insurance',price:ins.price,quantity:1}]});insStep='form';(window.ipiTrack||function(){})('insurance_quote_started',{plan:ins.plan||'custom',value:ins.price});rer();jump('insure')}})}
   else if(box){box.innerHTML='<p class="hint">Loading plans…</p>';setTimeout(()=>{if(window.INS)rer()},800)}
   const bk=$('#iBack');if(bk)bk.onclick=()=>{insStep='';rer()};
   const keep=()=>{const g=id=>{const el=$('#'+id);return el?el.value.trim():null};const pv=g('iPet'),dv=g('iDob'),vd=g('iVd'),nv=g('iName'),ev=g('iEmail');if(pv!=null)ins.pet_name=pv;if(dv!=null)ins.pet_dob=dv;if(vd!=null)ins.vacc_date=vd;if(nv!=null)ins.full_name=nv;if(ev!=null)ins.email=ev;const ag=$('#iAgree');if(ag)ins.agree=ag.checked};
@@ -633,7 +636,7 @@ function bindIns(){const b=$('#b-insure');if(!b)return;const I=window.INS;const 
     pay.disabled=true;pay.textContent='Opening payment…';
     let j;try{j=await api('quote.php',{id_no:S.idNo,pick:ins.pick,pet_name:ins.pet_name,pet_dob:ins.pet_dob,vacc:ins.vacc,vacc_date:ins.vacc_date,ill:ins.ill,pre:ins.pre,full_name:ins.full_name,email:ins.email,agree:true,price:ins.price})}
     catch(x){reset();if(x.code==='price_changed'&&x.price){ins.price=x.price;rer();err(x.error);return}if(x.fields){ins.errs=x.fields;rer()}err(x.error||'Could not start. Please try again.');return}
-    ins.no=j.quote_no;ins.orderNo=j.order_no;if(j.price)ins.price=j.price;(window.ipiTrack||function(){})('begin_checkout',{value:ins.price,currency:'INR',items:[{item_id:'insurance_'+(ins.plan||'custom'),item_name:(ins.planName||'Custom')+' plan',item_category:'Insurance',price:ins.price,quantity:1}]});
+    ins.no=j.quote_no;ins.orderNo=j.order_no;if(j.price)ins.price=j.price;(window.ipiTrack||function(){})('insurance_quote_completed',{value:ins.price,currency:'INR',plan:ins.plan||'custom'});(window.ipiTrack||function(){})('begin_checkout',{value:ins.price,currency:'INR',items:[{item_id:'insurance_'+(ins.plan||'custom'),item_name:(ins.planName||'Custom')+' plan',item_category:'Insurance',price:ins.price,quantity:1}]});
     try{await loadCheckout()}catch(x){reset();err('Could not load the payment window. Check your internet and try again.');return}
     let o;try{o=await api('create-order',{order_no:j.order_no})}catch(x){if(x.code==='already_paid'){insStep='done';rer();return}reset();err(x.error||'Could not start the payment. Please try again.');return}
     let settled=false;
@@ -654,9 +657,13 @@ function setupDownload(){const btn=$('#dlBtn'),note=$('#dlNote');
   btn.onclick=async()=>{
     btn.disabled=true;btn.textContent='Preparing…';
     try{const blob=await renderPNG(),fname=`${(S.name||'pet').replace(/[^\w-]+/g,'_')}_ID_${S.idNo}.png`;
-      if(dl){await dl.save({filename:fname,data:blob})}else{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=fname;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}note.textContent='Saved. Print it on card stock, or keep it on your phone.';toast('Card saved ✓')}
+      if(dl){await dl.save({filename:fname,data:blob})}else if(IN_APP){const f=new File([blob],fname,{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:`${S.name}'s ID card`})}else{showCardImage(blob);btn.disabled=false;btn.textContent='⬇ Download card';(window.ipiTrack||function(){})('pet_id_downloaded',{method:'in_app_image'});return}}else{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=fname;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}(window.ipiTrack||function(){})('pet_id_downloaded',{method:IN_APP?'share':'file'});note.textContent='Saved. Print it on card stock, or keep it on your phone.';toast('Card saved ✓')}
     catch(e){note.textContent=e&&e.code==='declined'?'Download cancelled.':'Couldn\'t save the file here. Try again, or order a printed card.'}
     btn.disabled=false;btn.textContent='⬇ Download card'}}
+/* Instagram / Facebook in-app browsers can't save files: show the card as an image the owner can press and hold */
+function showCardImage(blob){const u=URL.createObjectURL(blob);const o=document.createElement('div');o.className='imgsave';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-label','Save your ID card');
+  o.innerHTML=`<div class="imgsave-in"><p><b>Press and hold the card, then tap Save image.</b><br>Or open this page in Chrome or Safari to download it.</p><img src="${u}" alt="${esc(S.name)}'s ID card, front and back"><button type="button" class="btn btn-blue">Done</button></div>`;
+  document.body.appendChild(o);const close=()=>{o.remove();URL.revokeObjectURL(u)};o.querySelector('button').onclick=close;o.addEventListener('click',e=>{if(e.target===o)close()});o.querySelector('button').focus()}
 function loadImg(src){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=src})}
 function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
 async function renderPNG(){

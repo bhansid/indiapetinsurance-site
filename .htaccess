@@ -71,8 +71,12 @@ ErrorDocument 404 /404.html
   ExpiresByType image/png "access plus 30 days"
   ExpiresByType image/x-icon "access plus 30 days"
   ExpiresByType application/manifest+json "access plus 7 days"
+  ExpiresByType image/webp "access plus 30 days"
+  ExpiresByType image/jpeg "access plus 30 days"
+  ExpiresByType font/woff2 "access plus 1 year"
 </IfModule>
 
 <IfModule mod_mime.c>
   AddType application/manifest+json .webmanifest
+  AddType font/woff2 .woff2
 </IfModule>

@@ -91,6 +91,7 @@ $clean = [];
 foreach ($allowed as $k) { if (array_key_exists($k, $d)) $clean[$k] = is_bool($d[$k]) ? $d[$k] : mb_substr(trim((string)$d[$k]), 0, 200); }
 $clean['oMobile'] = $oMobile;
 $clean['oEmail'] = $oEmail;
+if ($attr = attribution()) $clean['utm'] = $attr;
 $docCount = 0;
 
 try {

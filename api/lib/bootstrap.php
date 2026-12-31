@@ -208,6 +208,16 @@ function grant_kit_plan(int $orderId): void {
     if ($o) extend_pet((int)$o['pet_id'], 12, 'safety kit ' . $o['order_no']);
 }
 /** Plain-text email through the host's mail server (Hostinger). From: mail_from in config, else no-reply@<site>. */
+/** Ad attribution saved by assets/track.js in the ipi_attr cookie (first and last UTM touch, click ids). Never personal data. */
+function attribution(): ?string {
+    $v = (string)($_COOKIE['ipi_attr'] ?? '');
+    if ($v === '') return null;
+    $v = preg_replace('/[^\x20-\x7E]/', '', rawurldecode($v));
+    return $v === '' ? null : substr($v, 0, 500);
+}
+function save_order_attribution(string $orderNo): void {
+    if ($a = attribution()) db()->prepare('UPDATE orders SET utm = ? WHERE order_no = ? AND utm IS NULL')->execute([$a, $orderNo]);
+}
 function send_mail(string $to, string $subject, string $text): bool {
     if (!filter_var($to, FILTER_VALIDATE_EMAIL)) return false;
     $host = parse_url(site_url(), PHP_URL_HOST) ?: 'indiapetinsurance.com';

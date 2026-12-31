@@ -59,6 +59,7 @@ $payStatus = $payment === 'online' ? 'pending' : 'cod';
 db()->prepare('INSERT INTO orders (order_no, pet_id, owner_id, product, ship_name, ship_mobile, ship_address, ship_city, ship_state, ship_pin, status, payment_method, payment_status, amount_paise, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
   ->execute([$no, $pet['id'], $u['id'], $product, str_field($d, 'name'), $mobile, str_field($d, 'address', 255), str_field($d, 'city', 80), str_field($d, 'state', 80), $pin, $status, $payment, $payStatus, $kit['price'] * 100, now(), now()]);
 $oid = (int)db()->lastInsertId();
+save_order_attribution($no);
 // Online orders are announced to the admin panel once they are paid (see lib/razorpay.php)
 if ($payment === 'cod') {
     notify('order_new', 'New order ' . $no . ' for ' . $pet['name'] . ' · ' . $kit['name'] . ' · ₹' . number_format($kit['price']) . ' COD', 'Collar ' . $size . ' · ' . str_field($d, 'name') . ' · +91 ' . $mobile . ' · ' . str_field($d, 'address', 255) . ', ' . str_field($d, 'city', 80) . ' ' . $pin, 'orders', $oid);

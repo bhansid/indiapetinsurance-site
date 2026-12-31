@@ -83,9 +83,8 @@ $addr = trim(implode(', ', array_filter([(string)($pd['oHouse'] ?? ''), (string)
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer">
 <title>Insurance details<?= $q && $ok ? ' for ' . e($q['pet']) : '' ?> · IndiaPetInsurance.com</title>
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
-<link rel="stylesheet" href="/assets/style.css?v=23">
+<link rel="preload" href="/assets/fonts/pjs-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/style.css?v=24">
 </head>
 <body style="padding-bottom:0" data-page="insform">
 <a class="skip" href="#main">Skip to content</a>
@@ -100,7 +99,7 @@ $addr = trim(implode(', ', array_filter([(string)($pd['oHouse'] ?? ''), (string)
 <?php elseif (!$editable || $done): ?>
   <div class="acct-card">
     <span class="eyebrow">Insurance · <?= e($q['quote_no']) ?></span>
-    <?php if ($done): ?><div hidden data-trk-event="ins_details_submitted" data-trk-params="{}"></div><?php endif; ?>
+    <?php if ($done): ?><div hidden data-trk-event="insurance_application_submitted" data-trk-params="{}"></div><?php endif; ?>
     <h1><?= $done ? 'Thank you. We have everything we need.' : 'Details received' ?></h1>
     <p class="lede" style="font-size:1rem">We're applying for <?= e($q['pet']) ?>'s policy with our insurance partner. You'll get the policy by email<?= !empty($q['email']) ? ' at ' . e($q['email']) : '' ?>, usually within 2–3 working days. If the insurer needs anything else, we'll contact you.</p>
     <?php if ($editable): ?><p><a href="/account/insurance.php?q=<?= e(rawurlencode($q['quote_no'])) ?><?= $tok ? '&amp;t=' . e($tok) : '' ?>">Change my answers</a></p><?php endif; ?>
@@ -160,5 +159,5 @@ $addr = trim(implode(', ', array_filter([(string)($pd['oHouse'] ?? ''), (string)
   </form>
 <?php endif; ?>
 </main>
-<script src="/assets/track.js?v=2" defer></script><script src="/assets/nav.js?v=5" defer></script>
+<script src="/assets/track.js?v=3" defer></script><script src="/assets/nav.js?v=6" defer></script>
 </body></html>
