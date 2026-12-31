@@ -122,7 +122,31 @@ function schema_statements(string $driver): array {
     $s[] = 'CREATE INDEX idx_quotes_pet ON quotes (pet_id)';
     $s[] = 'CREATE INDEX idx_notif_status ON notifications (status, channel)';
     $s[] = 'CREATE INDEX idx_rl ON rate_limits (k, created_at)';
+    foreach (extra_tables($driver) as $sql) $s[] = $sql;
     return $s;
+}
+
+/** Tables added after launch. Also run by run_migrations on existing databases. */
+function extra_tables(string $driver): array {
+    $my = $driver !== 'sqlite';
+    $id = $my ? 'INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY' : 'INTEGER PRIMARY KEY AUTOINCREMENT';
+    $fk = $my ? 'INT UNSIGNED' : 'INTEGER';
+    $tail = $my ? ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci' : '';
+    return [
+        // One row per reminder (plan ending, vaccine, deworming) so each is sent once
+        "CREATE TABLE IF NOT EXISTS reminders (
+            id $id,
+            pet_id $fk NOT NULL,
+            kind VARCHAR(20) NOT NULL,
+            due_date DATE NOT NULL,
+            emailed_at DATETIME NULL,
+            whatsapp_at DATETIME NULL,
+            status VARCHAR(20) NOT NULL DEFAULT 'due',
+            created_at DATETIME NOT NULL,
+            UNIQUE (pet_id, kind, due_date)
+        )$tail",
+        'CREATE INDEX idx_rem_status ON reminders (status, due_date)',
+    ];
 }
 
 /** Small upgrades for databases created by an older version. Safe to run more than once. */
@@ -162,10 +186,13 @@ function migrations(): array {
         'ALTER TABLE quotes ADD COLUMN pet_name VARCHAR(60) NULL',
         'ALTER TABLE quotes ADD COLUMN pet_dob DATE NULL',
         'ALTER TABLE quotes ADD COLUMN vacc_date DATE NULL',
+        // Ad attribution (first and last UTM touch, click ids) kept with each order
+        'ALTER TABLE orders ADD COLUMN utm VARCHAR(500) NULL',
     ];
 }
 function run_migrations(PDO $pdo): void {
     foreach (migrations() as $sql) { try { $pdo->exec($sql); } catch (PDOException $e) { /* already applied */ } }
+    foreach (extra_tables((string)$pdo->getAttribute(PDO::ATTR_DRIVER_NAME)) as $sql) { try { $pdo->exec($sql); } catch (PDOException $e) { /* exists */ } }
 }
 
 function run_schema(PDO $pdo, string $driver): void {

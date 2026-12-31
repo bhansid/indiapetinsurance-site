@@ -10,6 +10,7 @@ require dirname(__DIR__) . '/api/lib/bootstrap.php';
 send_csp(true);
 require_once dirname(__DIR__) . '/api/lib/insurance.php';
 require dirname(__DIR__) . '/api/lib/razorpay.php';
+require_once dirname(__DIR__) . '/api/lib/reminders.php';
 header('X-Robots-Tag: noindex, nofollow');
 header('X-Frame-Options: DENY');
 if (!installed()) { header('Location: /install.php'); exit; }
@@ -130,6 +131,15 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 $s = in_array($_POST['status'] ?? '', ['active', 'flagged', 'disabled'], true) ? $_POST['status'] : 'active';
                 q('UPDATE pets SET status = ?, updated_at = ? WHERE id = ?', [$s, now(), $id]);
                 log_activity((int)$me['id'], 'pet_status', "#$id → $s"); flash('ID status updated.'); break;
+            case 'rem_sent':
+            case 'rem_skip':
+                if (!can('status')) throw new RuntimeException('Not allowed');
+                $a === 'rem_sent' ? q("UPDATE reminders SET status = 'sent', whatsapp_at = ? WHERE id = ?", [now(), $id]) : q("UPDATE reminders SET status = 'skipped' WHERE id = ?", [$id]);
+                break;
+            case 'rem_run':
+                if (!can('status')) throw new RuntimeException('Not allowed');
+                $r = run_reminders();
+                flash('Checked all IDs: ' . $r['made'] . ' new reminder(s), ' . $r['emailed'] . ' emailed.'); break;
             case 'pet_extend':
                 if (!can('edit')) throw new RuntimeException('Not allowed');
                 $m = in_array((int)($_POST['months'] ?? 0), [1, 3, 12], true) ? (int)$_POST['months'] : 12;
@@ -226,7 +236,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
 $unread = (int)q("SELECT COUNT(*) FROM notifications WHERE status = 'unread' AND channel = 'admin'")->fetchColumn();
 $newOrders = (int)q("SELECT COUNT(*) FROM orders WHERE status = 'new'")->fetchColumn();
 $newQuotes = (int)q("SELECT COUNT(*) FROM quotes WHERE status IN ('new','paid','details_received')")->fetchColumn();
-$nav = ['dash' => ['Dashboard', 0], 'notifications' => ['Notifications', $unread], 'pets' => ['Dog & cat IDs', 0], 'orders' => ['Kit orders', $newOrders], 'quotes' => ['Insurance quotes', $newQuotes], 'owners' => ['Owners', 0]];
+$dueRem = 0; try { $dueRem = (int)q("SELECT COUNT(*) FROM reminders WHERE status = 'due'")->fetchColumn(); } catch (Throwable $e) {}
+$nav = ['dash' => ['Dashboard', 0], 'notifications' => ['Notifications', $unread], 'pets' => ['Pet IDs', 0], 'orders' => ['Kit orders', $newOrders], 'quotes' => ['Insurance quotes', $newQuotes], 'reminders' => ['Reminders', $dueRem], 'owners' => ['Owners', 0]];
 if (can('team')) $nav['team'] = ['Team users', 0];
 if ($me['role'] === 'superadmin') $nav['payments'] = ['Payments', 0];
 $nav['activity'] = ['Activity log', 0];
@@ -456,6 +467,27 @@ case 'team':
       <div class="g2"><label>Name<input name="name" required></label><label>Email (login)<input type="email" name="email" required></label></div>
       <div class="g3"><label>Mobile (optional)<input name="mobile" inputmode="numeric" maxlength="10"></label><label>Role<select name="role"><option value="staff">Staff</option><option value="admin">Admin</option></select></label><label>Password (10+)<input type="text" name="password" required minlength="10" autocomplete="new-password"></label></div>
       <button class="btn" style="justify-self:start">Add user</button></form></div>
+    <?php break;
+
+case 'reminders':
+    $rows = q("SELECT r.*, p.name AS pet, p.id_no, p.species, p.data, u.name AS owner, u.mobile FROM reminders r JOIN pets p ON p.id = r.pet_id JOIN users u ON u.id = p.owner_id WHERE r.status = 'due' ORDER BY r.due_date, r.id LIMIT 300")->fetchAll();
+    $done = q("SELECT r.*, p.name AS pet, p.id_no FROM reminders r JOIN pets p ON p.id = r.pet_id WHERE r.status <> 'due' ORDER BY r.id DESC LIMIT 30")->fetchAll();
+    ?>
+    <div class="head"><div><h1>Reminders</h1><p class="muted">Made every day by the daily job (api/cron.php). Owners with an email get it by email. For owners who said yes to WhatsApp updates, tap <b>WhatsApp</b>, send the message, then mark it sent.</p></div>
+    <form method="post"><?= csrf_field() ?><input type="hidden" name="a" value="rem_run"><button class="btn ghost">Check all IDs now</button></form></div>
+    <div class="card"><div class="tbl-wrap"><table><tr><th>Due</th><th>Reminder</th><th>Pet</th><th>Owner</th><th>Email</th><th>WhatsApp</th><th></th></tr>
+    <?php foreach ($rows as $r): $d = json_decode((string)$r['data'], true) ?: []; $first = explode(' ', trim((string)$r['owner']))[0] ?: 'there';
+        $msg = reminder_text($r['kind'], ['name' => $r['pet']], $r['due_date'], $first); ?>
+      <tr><td class="nowrap"><?= e(date('j M Y', strtotime($r['due_date']))) ?></td><td><?= e(REMINDER_KINDS[$r['kind']] ?? $r['kind']) ?></td>
+      <td><a href="/admin/?p=pet&id=<?= (int)$r['pet_id'] ?>"><?= e($r['pet']) ?></a> <span class="muted small mono"><?= e($r['id_no']) ?></span></td>
+      <td><?= e($r['owner']) ?><br><span class="muted small">+91 <?= e($r['mobile']) ?></span></td>
+      <td><?= $r['emailed_at'] ? 'Sent' : '<span class="muted">No email</span>' ?></td>
+      <td><?php if (!empty($d['cWa'])): ?><a class="btn sm" href="https://wa.me/91<?= e($r['mobile']) ?>?text=<?= rawurlencode($msg) ?>" target="_blank" rel="noopener">WhatsApp</a><?php else: ?><span class="muted small">No consent</span><?php endif; ?></td>
+      <td class="nowrap"><form method="post" style="display:inline"><?= csrf_field() ?><input type="hidden" name="a" value="rem_sent"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><button class="btn sm ghost">Mark sent</button></form>
+        <form method="post" style="display:inline"><?= csrf_field() ?><input type="hidden" name="a" value="rem_skip"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><button class="btn sm ghost">Skip</button></form></td></tr>
+    <?php endforeach; if (!$rows): ?><tr><td colspan="7" class="muted">Nothing due. The daily job adds reminders 7 days before each due date.</td></tr><?php endif; ?></table></div></div>
+    <?php if ($done): ?><h2 style="margin-top:28px">Recently handled</h2><div class="card"><div class="tbl-wrap"><table><tr><th>Due</th><th>Reminder</th><th>Pet</th><th>Status</th></tr>
+    <?php foreach ($done as $r): ?><tr><td><?= e(date('j M Y', strtotime($r['due_date']))) ?></td><td><?= e(REMINDER_KINDS[$r['kind']] ?? $r['kind']) ?></td><td><?= e($r['pet']) ?> <span class="muted small mono"><?= e($r['id_no']) ?></span></td><td><?= e(ucfirst($r['status'])) ?><?= $r['whatsapp_at'] ? ' on WhatsApp' : '' ?></td></tr><?php endforeach; ?></table></div></div><?php endif; ?>
     <?php break;
 
 case 'activity':

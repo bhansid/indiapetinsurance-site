@@ -57,7 +57,7 @@ function mount(el,o){
   const ages=[0.5,1,2,3,4,5,6,7,8,9,10,11,12,13,14];
   function petForm(){if(o.locked)return `<div class="ib-pet locked"><span class="eyebrow">Price for</span><b>${petLine(st.p)}</b></div>`;
     return `<div class="ib-pet"><div class="seg" role="group" aria-label="Dog or cat">${['dog','cat'].map(s=>`<button type="button" data-sp="${s}" aria-pressed="${st.p.species===s}">${s==='dog'?'Dog':'Cat'}</button>`).join('')}</div>
-     <label class="ib-sel"><span>Breed</span><select data-breed>${breeds(st.p.species).map(b=>`<option ${b===st.p.breed?'selected':''}>${esc(b)}</option>`).join('')}</select></label>
+     <label class="ib-sel"><span>Breed</span><input data-breed list="ibBreeds-${st.p.species}" value="${esc(st.p.breed)}" autocomplete="off" placeholder="Type to search" aria-describedby="ibBreedHint"><datalist id="ibBreeds-${st.p.species}">${breeds(st.p.species).map(b=>`<option value="${esc(b)}"></option>`).join('')}</datalist><small id="ibBreedHint" class="sr">Type to search the breed list</small></label>
      <label class="ib-sel"><span>Age</span><select data-age>${ages.map(a=>`<option value="${a}" ${+a===+st.p.age?'selected':''}>${a<1?'Under 1 year':a+(a===1?' year':' years')}</option>`).join('')}</select></label></div>`}
   function rows(){return COVERS.map(c=>{const i=Math.max(0,c.opts.findIndex(v=>String(v)===String(st.pick[c.k]||0)));const v=c.opts[i];const n=coverNet(st.p,c.k,c.opts[1]);const off=n==null;
     const add=v&&!off?coverNet(st.p,c.k,v):0;
@@ -65,13 +65,13 @@ function mount(el,o){
      ${off?'':`<input type="range" min="0" max="${c.opts.length-1}" step="1" value="${i}" data-cv="${c.k}" aria-label="${c.name} cover amount" aria-valuetext="${v?esc(c.lbl(v)):'Off'}" style="--f:${i/(c.opts.length-1)*100}%"><div class="ib-ticks"><span>Off</span><span>${esc(c.lbl(c.opts[c.opts.length-1]).split(' ·')[0])}</span></div>`}</div>`}).join('')}
   function summary(){const p=st.p,pick=availablePick(p,st.pick),q=quote(p,pick),id=planFor(pick),nm=esc(p.name||(p.species==='cat'?'my cat':'my dog'));
     if(!R)return `<div class="ib-sum"><p class="hint">Loading prices…</p></div>`;
-    if(!eligible(p))return `<div class="ib-sum"><b>Over ${R.maxAge} years?</b><p class="hint">New policies are for pets from 3 months to ${R.maxAge} years. Talk to us on WhatsApp for older pets.</p></div>`;
+    if(!eligible(p))return `<div class="ib-sum"><b>Over ${R.maxAge} years?</b><p class="hint">New policies are for pets from 3 months to ${R.maxAge} years. For an older pet, email <a href="mailto:support@indiapetinsurance.com">support@indiapetinsurance.com</a>.</p></div>`;
     return `<div class="ib-sum"><span class="eyebrow">${id==='custom'?'Your plan':PLANS[id].name+' plan'}</span>
-     <div class="ib-price"><b>${q.price?inr(q.price):'₹0'}</b><span>/year</span></div><p class="ib-mo">${q.price?`About ${inr(q.price/12)} a month · one payment a year`:'Turn on at least one cover'}</p>${q.price&&q.est?'<p class="ib-est">Estimated price for this age. We confirm the exact price on WhatsApp before you pay.</p>':''}
+     <div class="ib-price"><b>${q.price?inr(q.price):'₹0'}</b><span>/year</span></div><p class="ib-mo">${q.price?`About ${inr(q.price/12)} a month · one payment a year`:'Turn on at least one cover'}</p>${q.price?`<p class="ib-split">Insurer's premium about ${inr(Math.round(q.premium))} (with 18% GST) + our service fee ${inr(q.price-Math.round(q.premium))}</p>`:''}${q.price&&q.est?'<p class="ib-est">Estimated price for this age. We confirm the exact price on WhatsApp before you pay.</p>':''}
      <ul class="ib-inc">${includes(pick)||'<li>Nothing selected yet</li>'}</ul>
      ${p.age>=4?`<p class="hint">Pets over 4: no cover in the first 90 days for listed illnesses.</p>`:''}
      <button class="btn btn-saffron ib-cta" type="button" data-cta ${q.price?'':'disabled'}>${esc(o.ctaLabel?o.ctaLabel(nm):`Protect ${nm} now`)}</button>
-     <p class="ib-fine">100% claim support from our team. Price includes the insurer's premium with 18% GST and our service fee. <a href="/insurance/#ins-faq">Who issues the policy?</a></p></div>`}
+     <p class="ib-fine">100% claim support: we help with every claim, and the insurer decides each claim as per the policy wording. Policy issued by Bajaj General Insurance Ltd. (IRDAI Reg. No. 113). Insurance is the subject matter of solicitation. <a href="/insurance/#ins-faq">More about the policy</a></p></div>`}
   function presets(){const pick=availablePick(st.p,st.pick),id=planFor(pick);return `<div class="ib-presets" role="group" aria-label="Start from a plan">${Object.entries(PLANS).map(([k,pl])=>{const q=R&&eligible(st.p)?quote(st.p,availablePick(st.p,pl.pick)):null;return `<button type="button" data-preset="${k}" aria-pressed="${id===k}"><b>${pl.name}</b><span>${q&&q.price?inr(q.price):''}</span></button>`}).join('')}</div>`}
   function draw(){el.innerHTML=`<div class="ib"><div class="ib-main">${petForm()}${presets()}<div class="ib-rows">${rows()}</div></div><div class="ib-side">${summary()}</div></div>`;bind()}
   function refresh(){el.querySelector('.ib-side').innerHTML=summary();const pr=el.querySelector('.ib-presets');pr.outerHTML=presets();bindSide();bindPresets()}
@@ -79,7 +79,7 @@ function mount(el,o){
   function bindSide(){const c=el.querySelector('[data-cta]');if(c)c.onclick=()=>{const pick=availablePick(st.p,st.pick),q=quote(st.p,pick);o.onCta&&o.onCta({pet:st.p,pick,plan:planFor(pick),price:q.price})}}
   function bind(){
     el.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{st.p.species=b.dataset.sp;st.p.breed=b.dataset.sp==='cat'?'Indian Domestic (Indie)':'Labrador Retriever';draw()});
-    const br=el.querySelector('[data-breed]');if(br)br.onchange=()=>{st.p.breed=br.value;draw()};
+    const br=el.querySelector('[data-breed]');if(br)br.onchange=()=>{const v=br.value.trim(),list=breeds(st.p.species),hit=list.find(b=>b.toLowerCase()===v.toLowerCase());if(hit){st.p.breed=hit;draw()}else{br.value=st.p.breed}};
     const ag=el.querySelector('[data-age]');if(ag)ag.onchange=()=>{st.p.age=+ag.value;draw()};
     el.querySelectorAll('[data-cv]').forEach(r=>r.oninput=()=>{const c=CV[r.dataset.cv],v=c.opts[+r.value];st.pick[c.k]=v||0;const row=r.closest('.ib-row');row.classList.toggle('on',!!v);row.querySelector('output').textContent=v?c.lbl(v):'Off';r.style.setProperty('--f',(+r.value/(c.opts.length-1)*100)+'%');r.setAttribute('aria-valuetext',v?c.lbl(v):'Off');refresh();o.onChange&&o.onChange(st)});
     bindPresets();bindSide()}

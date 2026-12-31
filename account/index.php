@@ -200,7 +200,7 @@ if (!$me):
       <div class="ap-plan <?= $held ? 'exp' : ($act ? ($left <= 30 ? 'warn' : 'ok') : 'exp') ?>">
         <div><?php if ($held): ?><b>On hold</b><span>Our team paused this ID. Write to support@indiapetinsurance.com.</span>
           <?php elseif ($act): ?><b>Active until <?= date('j M Y', strtotime($until)) ?></b><span><?= $left <= 30 ? $left . ' day' . ($left === 1 ? '' : 's') . ' left. Renew so the QR tag keeps working.' : 'QR profile, records and reminders are on.' ?></span>
-          <?php else: ?><b>Expired on <?= date('j M Y', strtotime($until)) ?></b><span>The QR profile and records are switched off. Renew to turn everything back on.</span><?php endif; ?></div>
+          <?php else: ?><b>Expired on <?= date('j M Y', strtotime($until)) ?></b><span>Finders still see the photo, name and your call button. Records and reminders are off until you renew.</span><?php endif; ?></div>
         <?php if (!$held && (!$act || $left <= 30)): ?><button class="btn btn-saffron btn-sm" type="button" data-renew="<?= e($p['id_no']) ?>">Renew 12 months · ₹<?= PLAN_PRICE ?></button><?php elseif (!$held): ?><button class="linkbtn" type="button" data-renew="<?= e($p['id_no']) ?>">Add 12 months · ₹<?= PLAN_PRICE ?></button><?php endif; ?>
         <span class="rn-msg" id="rn-<?= e($p['id_no']) ?>" role="status"></span>
       </div>

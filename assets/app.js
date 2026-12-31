@@ -148,7 +148,7 @@ function cardBack(d){
    <div><div class="lbl">Clinic</div><div class="val">${d.pubVet?esc(d.clinic||'—'):'Hidden'}</div></div>
    <div class="full"><div class="lbl">Allergies / notes</div><div class="val">${d.pubAllergy?esc(d.conditions||'None declared'):'Hidden'}</div></div>
   </div><div class="mrz">${esc(mrz)}</div><div class="band"></div></div>`}
-function sample(sp,name,breed){return {...blank(),species:sp,name,breed,gender:'m',neutered:'yes',dobMode:'age',ageY:'3',rabies:'2026-03-10',records:'yes',lic:'yes',chip:'yes',oName:'Rahul Sharma',oMobile:'9876543210',oLocality:'Gandhi Nagar',oCity:'Jammu',oState:'Jammu and Kashmir',clinic:'Partner clinic, Jammu',doctor:'Mehta',conditions:'Allergic to chicken',idNo:'IPI-JK-26-418302'}}
+function sample(sp,name,breed){return {...blank(),species:sp,name,breed,gender:'m',neutered:'yes',dobMode:'age',ageY:'3',rabies:'2026-03-10',records:'yes',lic:'yes',chip:'yes',oName:'Rahul Sharma',oMobile:'9876543210',oLocality:'Gandhi Nagar',oCity:'Jammu',oState:'Jammu and Kashmir',clinic:'City Vet Clinic, Jammu',doctor:'Mehta',conditions:'Allergic to chicken',idNo:'IPI-JK-26-418302'}}
 
 /* Sample wallet card on the kit pages */
 if(!$('#heroCard')&&$('#kitCard'))$('#kitCard').innerHTML=cardFront(sample('dog','Golu','Labrador'),{pfx:'k'});
@@ -159,7 +159,7 @@ $('#exFront').innerHTML=cardFront(sample('dog','Golu','Labrador'),{pfx:'e'});
 $('#exBack').innerHTML=cardBack(sample('dog','Golu','Labrador'));
 // rotating names
 const NAMES=['Golu','Sheru','Moti','Bholu','Simba','Tommy','Laddoo','Kalu','Chikoo','Billu','Bruno','Mithu'];let ni=0;
-if(!reduce)setInterval(()=>{ni=(ni+1)%NAMES.length;$('#rot').innerHTML=`<span>${NAMES[ni]}</span>`},2200);
+if(!reduce&&window.ipiHero==='b')setInterval(()=>{ni=(ni+1)%NAMES.length;$('#rot').innerHTML=`<span>${NAMES[ni]}</span>`},2200);
 // explainer hotspots
 function hot(i){$$('.ex-item').forEach(e=>e.classList.toggle('on',+e.dataset.h===i));$$('.hot').forEach(e=>e.setAttribute('aria-pressed',+e.dataset.h===i));$('#exFlip').classList.remove('flipped')}
 $$('[data-h]').forEach(b=>b.addEventListener('click',()=>hot(+b.dataset.h)));
@@ -180,7 +180,7 @@ $('#mq1').innerHTML=mk(mix(allB.slice(0,half)));$('#mq2').innerHTML=mk(mix(allB.
 let unlocked=false;
 function profile(anim){const s=$('#qrScreen');
   s.innerHTML=`<div class="profile ${anim?'wz-q anim':''}" style="padding:14px"><div class="hdr"><small>Found · public profile</small><b>Hi, I'm Golu!</b><span style="font-size:.82rem">Labrador · Male · 3 yrs</span></div>
-  <div class="callbtn">📞 Call Rahul (owner)</div><div class="prow"><span>Area</span>Gandhi Nagar, Jammu</div><div class="prow"><span>Vet</span>Dr. Mehta, Partner clinic</div><div class="prow"><span>Note</span>Friendly. Allergic to chicken.</div>
+  <div class="callbtn">📞 Call Rahul (owner)</div><div class="prow"><span>Area</span>Gandhi Nagar, Jammu</div><div class="prow"><span>Vet</span>Dr. Mehta, City Vet Clinic</div><div class="prow"><span>Note</span>Friendly. Allergic to chicken.</div>
   <div class="locked" id="lockBox">${unlocked?recHTML():`<b>🔒 Medical records</b><span style="font-size:.78rem;color:var(--muted)">Try it: type any 4 digits</span><div class="otp">${[0,1,2,3].map(i=>`<input inputmode="numeric" maxlength="1" aria-label="Digit ${i+1}">`).join('')}</div>`}</div></div>`;
   const ins=[...s.querySelectorAll('.otp input')];ins.forEach((inp,i)=>inp.addEventListener('input',()=>{inp.value=inp.value.replace(/\D/g,'');if(inp.value&&ins[i+1])ins[i+1].focus();if(ins.every(x=>x.value)){unlocked=true;$('#lockBox').innerHTML=recHTML()}}))}
 const recHTML=()=>`<b>🔓 Medical records</b><div class="records"><div><span>Anti-rabies</span><span>Mar 2026</span></div><div><span>DHPPi</span><span>Mar 2026</span></div><div><span>Deworming</span><span>Due Nov</span></div></div>`;
@@ -489,7 +489,6 @@ function renderResult(){
    ${oth?`<div class="blk"><div class="blk-h"><div><span class="eyebrow">Coming later</span><h3>Insurance and safety kits are for dogs and cats for now</h3></div></div><p class="hint" style="margin:0">${nm}'s ID, QR profile and records work fully. We'll let you know when we add more for ${esc(petWord())}s.</p></div>`:ins1?insBlk+kitBlk:kitBlk+insBlk}
    <div class="blk"><div class="blk-h"><div><span class="eyebrow">Reminders</span><h3>We'll remember ${nm}'s dates</h3></div><span class="hint">Suggested schedule. Your vet can change it.</span></div><div class="rem">${reminders()}</div></div>
    <div class="blk"><div class="blk-h"><div><span class="eyebrow">More for ${nm}</span><h3>Things owners add next</h3></div></div><div class="upsell">
-     ${S.neutered==='no'?`<div class="up"><b>Spay / neuter at a partner clinic</b><span>Members get a discount at participating clinics after a 30-day wait.</span><button class="btn btn-ghost btn-sm" type="button" data-toast="We'll WhatsApp you partner clinic options near you.">Show me clinics</button></div>`:''}
      ${oth?'':`<div class="up"><b>Insurance for vet bills</b><span>Plans from ₹1,999 a year with 100% claim support. Pick the covers you want.</span><button class="btn btn-ghost btn-sm" type="button" data-jump="insure">See plans</button></div>
      <div class="up"><b>Safety kit</b><span>QR tags, reflective collar, wallet ID card and travel bottle. Includes 12 months of your account.</span><button class="btn btn-ghost btn-sm" type="button" data-jump="order">Order the kit</button></div>`}
      <div class="up"><b>Another pet?</b><span>Every family member gets their own ID.</span><button class="btn btn-ghost btn-sm" type="button" id="addAnother">Make another ID</button></div>
@@ -512,7 +511,7 @@ function orderHTML(){const nm=esc(S.name),K=KP(),P=inr(K.price),KN=esc(K.name);i
      <button type="button" class="choice" data-pay="cod" aria-pressed="${order.pay==='cod'}">Cash on delivery<small>Pay cash or UPI to the courier</small></button></div></div>`:`<p class="hint">Pay online with UPI, cards, netbanking or wallets, secured by Razorpay.</p>`}
    <span class="errm" id="oErr"></span>
    <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-ghost" type="button" id="oBack">Back</button><button class="btn btn-saffron" type="button" id="oPlace">${placeLabel()}</button></div><p class="hint">Made to order for ${nm}: it can be cancelled only before printing starts (usually within 2 hours), and personalised items can't be returned for a change of mind. By placing the order you agree to our <a href="/refund-policy/" target="_blank" rel="noopener">Returns &amp; Refund Policy</a>.</p>`;
-  return `<div class="kit"><div class="kit-art">${kitArt(S.name)}${order.prod==='gps'?'<picture class="kit-gps"><source srcset="/assets/img/gps-tracker.webp" type="image/webp"><img src="/assets/img/gps-tracker.jpg" width="800" height="603" alt="4G GPS tracker on a collar"></picture>':''}<span class="kit-badge">${P}<small>incl. delivery</small></span></div>
+  return `<div class="kit"><div class="kit-art"><span class="illus-tag">Illustration</span>${kitArt(S.name)}${order.prod==='gps'?'<picture class="kit-gps"><source srcset="/assets/img/gps-tracker.webp" type="image/webp"><img src="/assets/img/gps-tracker.jpg" width="800" height="603" alt="4G GPS tracker on a collar"></picture>':''}<span class="kit-badge">${P}<small>incl. delivery</small></span></div>
    <div class="kit-info"><span class="eyebrow saffron">${nm}'s safety kit</span><h3>${order.prod==='gps'?`Find ${nm} on the map, any time.`:`Everything ${nm} needs to find the way home.`}</h3>
    <div class="kitpick" role="group" aria-label="Choose a kit">${Object.entries(KITS).map(([k,v])=>`<button type="button" class="choice" data-prod="${k}" aria-pressed="${order.prod===k}"><b>${inr(v.price)}</b>${k==='gps'?'Kit + 4G GPS tracker':'Safety kit'}<small>${k==='gps'?'Everything in the ₹1,000 kit, plus live location and safe-zone alerts. SIM for 1 year included':'QR tags, reflective collar, ID card, water bottle'}</small></button>`).join('')}</div>${kitInfoHTML(nm)}
    <div class="fld"><span class="lb">Collar size</span><div class="pills">${SIZES.map(([k,c])=>`<button type="button" class="pill" data-size="${k}" aria-pressed="${order.size===k}">${k} <small style="font-weight:600;opacity:.75">${c}</small></button>`).join('')}</div><span class="hint">Measure around ${nm}'s neck and add two fingers of space.</span></div>

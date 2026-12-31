@@ -76,7 +76,7 @@ nav.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:
 @media (max-width:920px){.hero-grid{grid-template-columns:1fr}}
 .hero-eye{display:inline-block;margin-bottom:6px}
 .hero h1{font-size:clamp(2.5rem,5.4vw,4.4rem);letter-spacing:-.04em;margin-top:10px;line-height:1.02}
-.rot{display:inline-block;color:var(--blue);position:relative;min-width:3ch}
+.rot{display:inline-block;color:var(--blue);position:relative;min-width:6.2ch}
 .rot span{display:inline-block;animation:rotin .5s cubic-bezier(.2,.9,.3,1.3)}
 @keyframes rotin{from{transform:translateY(40%);opacity:0}to{transform:none;opacity:1}}
 .hero .lede{margin-top:16px}
@@ -959,3 +959,13 @@ section[style*="--tint"] .uc{border-color:transparent;box-shadow:var(--shadow-s)
 .sp-link{display:block;background:none;line-height:1.45;border:0;padding:6px 0;margin:6px 0 2px;font:inherit;font-size:.95rem;font-weight:600;color:var(--blue);cursor:pointer;text-align:left;min-height:40px}
 .sp-link:hover{text-decoration:underline}
 .final .sp-link.on-dark{color:#fff;width:100%}
+
+/* Homepage headline test (assets/exp.js) */
+.hv{display:block}html[data-hero="b"] .hv-a,html:not([data-hero="b"]) .hv-b{display:none}
+.illus{margin:14px auto 0;max-width:620px;font-size:.85rem}
+.illus-cap{margin-top:10px;font-size:.82rem;text-align:center}
+.illus-tag{position:absolute;right:12px;top:12px;z-index:2;background:rgba(13,27,62,.72);color:#fff;font-size:.7rem;font-weight:700;letter-spacing:.04em;border-radius:999px;padding:4px 9px}
+.ib-split{font-size:.82rem;color:var(--muted);margin:6px 0 0;line-height:1.4}
+.ib-sel input{width:100%;max-width:100%;min-width:0;border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:#fff;font:inherit;font-size:16px;font-weight:600}
+.cmp.spec th{width:38%;vertical-align:top}.cmp.spec td{text-align:left;color:var(--ink-2);line-height:1.5}
+@media (max-width:520px){.cmp.spec th,.cmp.spec td{display:block;width:auto;border-bottom:0;padding:10px 14px}.cmp.spec tr{display:block;border-bottom:1px solid var(--line);padding:6px 0}}
